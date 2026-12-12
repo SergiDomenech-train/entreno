@@ -236,8 +236,8 @@ function normSession(s){
   const ex=(s.ex||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',jump:e.jump??null,
     plan:Array.from({length:NS},(_,i)=>{const p=(e.plan||[])[i];return p?{type:p[0]??p.type,min:p[1]??p.min??null,max:p[2]??p.max??null}:null}),
     log:Array.from({length:NM},(_,m)=>Array.from({length:NS},(_,i)=>{const st=((e.log||[])[m]||[])[i];return st?[st[0]??null,st[1]??null,st[2]??null,st[3]??null]:[null,null,null,null]})),
-    pain:Array.from({length:NM},(_,m)=>(e.pain||[])[m]??null),uni:!!e.uni,arch:e.arch||null,from:e.from||null,from_name:e.from_name||null}));
-  return {name:s.name||'',ex,meta:Array.from({length:NM},(_,m)=>Object.assign({prs:null,caf:null,rpe:null,dur:null,cal:null},(s.meta||[])[m]||{}))};
+    pain:Array.from({length:NM},(_,m)=>(e.pain||[])[m]??null),uni:!!e.uni,arch:e.arch||null,from:e.from||null,from_name:e.from_name||null,notes:Array.from({length:NM},(_,m)=>(e.notes||[])[m]??null)}));
+  return {name:s.name||'',ex,meta:Array.from({length:NM},(_,m)=>Object.assign({prs:null,caf:null,rpe:null,dur:null,cal:null,flag:null},(s.meta||[])[m]||{}))};
 }
 function fromSeed(){
   const d=clone(SEED);
@@ -270,6 +270,8 @@ function rirWeek(m){const c=T().cal;let blk=1;const b=[];for(let i=0;i<NM;i++){b
   const bm=b[m-1];let J=0,K=0;for(let i=0;i<NM;i++)if(b[i]===bm&&c[i]!=='DESCARGA'){K++;if(i<m)J++}
   const auto=c[m-1]==='DESCARGA'?T().dlRir:T().mode==='AL FALLO'?0:K<=1?3:rnd(3*(K-J)/(K-1));
   const man=T().rirManual[m-1];return {block:bm,J,K,auto,rir:isN(man)?man:auto,label:c[m-1]==='DESCARGA'?'DESCARGA':J+' de '+K}}
+const flagOf=(k,m)=>S.sessions[k].meta[m-1].flag||null;
+const counts=(k,m)=>isNormal(m)&&flagOf(k,m)!=='OTRO GIMNASIO';
 const repsOf=s=>isN(s[1])&&isN(s[2])?Math.min(s[1],s[2]):isN(s[2])?s[2]:isN(s[1])?s[1]:null;
 const rirOf=(m,s)=>m>=T().rirFrom&&isN(s[3])?s[3]:null;
 function perf(m,s){const l=s[0],r=repsOf(s);if(!(N(l)>0&&N(r)>0))return null;return l*(1+(r+N(rirOf(m,s)))/30)}
@@ -280,8 +282,8 @@ const hasData=m=>S.sessions.reduce((a,_,k)=>a+sessCount(k,m),0);
 function prs(m){let s=0,c=0;for(const se of S.sessions){const v=se.meta[m-1].prs;if(isN(v)){s+=v;c++}}return {s,c}}
 const painIdx=(ex,m)=>m>0?Math.max(0,PAIN.indexOf(ex.pain[m-1])):0;
 
-function exStatus(ex,R){
-  const prev=lim=>{for(let m=lim;m>=1;m--)if(isNormal(m)&&exPerf(ex,m)!=null)return m;return 0};
+function exStatus(ex,R,k){
+  const prev=lim=>{for(let m=lim;m>=1;m--)if(counts(k,m)&&exPerf(ex,m)!=null)return m;return 0};
   const a=R>0?prev(R):0,b=a?prev(a-1):0,c=b?prev(b-1):0,d=c?prev(c-1):0;
   const P=m=>m?exPerf(ex,m):null;
   const ra=a&&b?P(a)/P(b)-1:null,rb=b&&c?P(b)/P(c)-1:null,rc=c&&d?P(c)/P(d)-1:null;
@@ -294,16 +296,17 @@ function exStatus(ex,R){
   return {a,b,c,d,ra,rb,rc,stag,pain,painPrev,ser,st}
 }
 function autoMicro(k){
-  let an7=0,an8=0;for(let m=1;m<=NM;m++){if(sessCount(k,m)>0)an7=m;if(hasData(m)>0)an8=m}
+  const nt=m=>flagOf(k,m)==='NO TOCABA';
+  let an7=0,an8=0;for(let m=1;m<=NM;m++){if(sessCount(k,m)>0||nt(m))an7=m;if(hasData(m)>0)an8=m}
   let an9=0;for(let m=1;m<an7;m++)if(sessCount(k,m)>0)an9=m;
-  const an10=an7===0?0:an9===0?1:sessCount(k,an7)>=0.7*sessCount(k,an9)?1:0;
+  const an10=an7===0?0:nt(an7)?1:an9===0?1:sessCount(k,an7)>=0.7*sessCount(k,an9)?1:0;
   return Math.min(12,an7===0?Math.max(1,an8):an7<an8?an8:an10?an7+1:an7)
 }
 function lastNormal(cur){let r=0;for(let m=1;m<cur;m++)if(isNormal(m)&&hasData(m)>0)r=m;return r}
 
-function planEx(ex,cur){
+function planEx(ex,cur,k){
   const st=T(),deload=!isNormal(cur),H=rirWeek(cur).rir,ref=lastNormal(cur);
-  const es=exStatus(ex,ref),CF=es.ser,jump=isN(ex.jump)?ex.jump:2.5;
+  const es=exStatus(ex,ref,k),CF=es.ser,jump=isN(ex.jump)?ex.jump:2.5;
   const allEmpty=ex.plan.every(p=>!p||!p.type);
   const p1=ex.plan[0]||{};const AI=isN(p1.min)?p1.min:8,AJ=isN(p1.max)?p1.max:12;
   const rows=[];let AF=0;
@@ -315,7 +318,7 @@ function planEx(ex,cur){
   const AB=AF,AD=deload?Math.min(AB,Math.max(st.dlMin,rnd(AB*st.dlProp))):AB;
   let Z1=null;
   for(const r of rows){if(!r)continue;const j=r.j,type=r.type,S_=r.S,T_=r.T;
-    let M=0;for(let m=1;m<cur;m++)if(isNormal(m)&&perf(m,ex.log[m-1][j-1])!=null)M=m;
+    let M=0;for(let m=1;m<cur;m++)if(counts(k,m)&&perf(m,ex.log[m-1][j-1])!=null)M=m;
     const ls=M?ex.log[M-1][j-1]:null,Nl=M?ls[0]:null,O=M?repsOf(ls):null,Pr=M?rirOf(M,ls):null,P=N(Pr);
     const Q=H+(j>1&&type!=='TOP SET'?st.boRir:0);
     const U=M&&N(Nl)>0?Nl*(1+(O+P)/30):null,V=U!=null?U*(1+st.target):null;
@@ -375,7 +378,7 @@ function planEx(ex,cur){
 }
 
 function weekVerdict(R){
-  const st=T();const exs=[];S.sessions.forEach((s,k)=>s.ex.forEach((e,i)=>{if(e.name&&!(e.arch&&R>=e.arch))exs.push({e,k,i,s:exStatus(e,R)})}));
+  const st=T();const exs=[];S.sessions.forEach((s,k)=>s.ex.forEach((e,i)=>{if(e.name&&!(e.arch&&R>=e.arch))exs.push({e,k,i,s:exStatus(e,R,k)})}));
   const at=exs.filter(x=>x.s.a===R&&R>0);
   const A=at.length-at.filter(x=>x.s.st==='PRIMERA').length,B=at.filter(x=>x.s.st==='PROGRESA').length,
     C=at.filter(x=>x.s.st.startsWith('REGRESION')).length,D=at.filter(x=>x.s.st.startsWith('ESTANCADO')).length,
@@ -462,12 +465,16 @@ function vHoy(){
   let h=`<div class="chips scroll">${chips}</div>
   <div class="hero"><h1>${esc(sName(k))}</h1><div class="sub">${microSel('hm',cur)}
    <span class="tag ${deload?'dl':''}">${deload?'DESCARGA':'Semana '+rw.label+' · bloque '+rw.block}</span>
-   ${ui.cur[k]!==autoMicro(k)?`<button class="link" data-act="hauto">Volver al que toca</button>`:''}</div></div>`;
+   ${ui.cur[k]!==autoMicro(k)?`<button class="link" data-act="hauto">Volver al que toca</button>`:''}</div>
+   <div class="chips scroll" style="margin-top:10px">${[['','Normal'],['OTRO GIMNASIO','Otro gimnasio'],['NO TOCABA','No tocaba']].map(([v,l])=>`<button class="chip sm" data-act="flag" data-v="${v}" aria-pressed="${(se.meta[cur-1].flag||'')===v}">${l}</button>`).join('')}</div></div>`;
+  const fl=se.meta[cur-1].flag;
+  if(fl==='NO TOCABA')return h+`<div class="note"><b>Esta semana no tocaba ${esc(sName(k))}</b>No cuenta como sesión perdida. La próxima vez seguirás desde tu última sesión normal. <button class="link" data-act="flag" data-v="">Deshacer</button></div>`;
+  if(fl==='OTRO GIMNASIO')h+=`<div class="note dl"><b>Entrenas en otro gimnasio</b>Apunta igual: se guarda, pero no cuenta para tu progresión ni para el informe. La próxima vez se compara con tu última sesión normal.</div>`;
   {const d=lastBk(),days=d?Math.floor((Date.now()-d)/864e5):null;if(days==null||days>=7)h+=`<div class="note warn"><b>${days==null?'Haz tu primera copia de seguridad':'Hace '+days+' días que no haces copia'}</b>Tus datos viven en este móvil. Guarda una copia en Archivos/iCloud o mándatela por WhatsApp. <button class="link" data-act="bkfile">Hacer copia ahora</button></div>`}
   if(deload)h+=`<div class="note dl"><b>Semana de descarga</b>Mismos ejercicios, menos series (mínimo ${T().dlMin} por ejercicio) y tus mismas reps con menos peso, para quedarte a ${T().dlRir} o más del fallo.</div>`;
   else h+=`<div class="note ${wv&&wv.V==='DESCARGA'?'bad':wv&&wv.V==='VIGILA'?'warn':''}"><b>RIR objetivo: top set ${rw.rir===0?'al fallo':rw.rir}${T().boRir>0?` · back-off ${rw.rir+T().boRir}`:''}</b>${an4?`Informe del MICRO ${m2(an4)}: ${vtxt[wv.V]||'—'}.`:'Sin semanas anteriores.'} ${an4?`Comparando con tu última semana normal (MICRO ${m2(an4)}).`:''}${wv&&wv.V==='DESCARGA'&&isNormal(cur)?` <button class="link" data-act="mkdl" data-m="${cur}">Marcar MICRO ${m2(cur)} como descarga</button>`:''}</div>`;
   let tot=0,dn=0;const cards=[];
-  let nn=0;se.ex.forEach((ex,i)=>{if(!ex.name||ex.arch)return;nn++;const P=planEx(ex,cur);
+  let nn=0;se.ex.forEach((ex,i)=>{if(!ex.name||ex.arch)return;nn++;const P=planEx(ex,cur,k);
     const uni=ex.uni||ex.log.some(m=>m.some(s=>isN(s[1])));
     const sets=P.rows.map(r=>{if(!r)return'';const s=ex.log[cur-1][r.j-1],done=perf(cur,s)!=null;if(!r.off){tot++;if(done)dn++}
       const last=r.M?`<b>${f(r.Nl)}×${r.O}${isN(r.Pr)?' @'+r.Pr:''}</b>M${m2(r.M)}`:'<b>—</b>sin datos';
@@ -484,6 +491,7 @@ function vHoy(){
     cards.push(`<article class="ex"><div class="exh"><div class="num">${nn}</div><div><h3>${esc(ex.name)}</h3><div class="meta"><span class="tag">${esc(ex.muscle||'Sin músculo')}</span><span class="tag">salto ${f(P.jump)} kg</span>${P.label?`<span class="tag ${statusTag(P.es.st||'')}${P.label==='PRIMERA VEZ'?'':''}">${esc(P.label)}</span>`:''}${P.leve?'<span class="tag warn">molestia leve la última semana</span>':''}</div>${ex.from&&ex.from===cur?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Sustituye a ${esc(ex.from_name||'')} desde este micro</div>`:''}</div><button class="link" style="margin-left:auto;flex:none" data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button></div>
       ${['ESTANCADO_3','DOLOR_REPETIDO','DOLOR_FUERTE'].includes(P.es.st)?`<div class="note ${P.es.st==='ESTANCADO_3'?'warn':'bad'}" style="margin:0 16px 12px">${esc((T().coach[P.es.st]||[])[1]||'')} <button class="link" data-act="swap" data-k="${k}" data-i="${i}">Cambiar ejercicio</button></div>`:''}
       ${sets||`<div class="set"><div class="why" style="margin-left:0">Sin series en el plan. Añádelas en Ajustes › Plan.</div></div>`}
+      <div style="padding:0 16px 10px;border-top:1px solid var(--line)"><input class="tin" style="margin-top:10px;height:42px;font-size:15px" data-note="${i}" value="${esc(ex.notes[cur-1]??'')}" placeholder="Nota: regulación, molestias, próxima vez…" aria-label="Nota del ejercicio"></div>
       <div class="exf"><span style="font-size:12px;color:var(--mut)">Dolor esta semana</span><div class="chips">${PAIN.map((p,pi)=>`<button class="chip sm" data-act="pain" data-i="${i}" data-v="${pi}" aria-pressed="${(ex.pain[cur-1]||'Ninguno')===p&&(pi>0||ex.pain[cur-1])}">${p}</button>`).join('')}</div></div>
     </article>`)});
   h+=`<div class="prog" aria-label="Progreso de la sesión"><i id="pbar" style="width:${tot?dn/tot*100:0}%"></i></div>`;
@@ -512,7 +520,8 @@ function vReg(){
       if(!any&&m>1&&!ex.log.slice(m-1).some(x=>x.some(s=>s.some(isN)))&&m>maxDataMicro()+1)continue;
       const rows=ex.log[m-1].map((s,j)=>{const ok=s.some(isN);const q=m>1?califCell(m,s,ex.log[m-2][j]):'';
         return `<button class="${ok?'':'e'}" data-act="edit" data-k="${k}" data-i="${i}" data-m="${m}" data-j="${j+1}">${ok?`${f(s[0])}×${repsOf(s)??'?'}${isN(s[3])?' @'+s[3]:''}`:'·'}${q?`<span class="q" style="display:block;color:${trend(m,s,ex.log[m-2][j])}">${esc(shortQ(q))}</span>`:''}</button>`}).join('');
-      cols.push(`<div class="mc"><h5><span>M${m2(m)}</span>${!isNormal(m)?'<span style="color:var(--blue)">DL</span>':''}</h5>${rows}</div>`)}
+      const fg=flagOf(k,m),nt=ex.notes[m-1];
+      cols.push(`<div class="mc"><h5><span>M${m2(m)}</span>${!isNormal(m)?'<span style="color:var(--blue)">DL</span>':fg==='OTRO GIMNASIO'?'<span style="color:var(--warn)">OTRO GYM</span>':fg==='NO TOCABA'?'<span>NO TOCABA</span>':''}</h5>${rows}${nt?`<div style="font-size:11px;color:var(--mut);margin-top:4px">📝 ${esc(nt)}</div>`:''}</div>`)}
     h+=`<details class="hist"><summary><div><h3>${esc(ex.name)}</h3><span style="font-size:12px;color:var(--mut)">${esc(ex.muscle)}${lp?` · e1RM ${f(rnd(lp,1))} kg`:''}${ex.arch?` · sustituido en MICRO ${m2(ex.arch)}`:''}${ex.from?` · desde MICRO ${m2(ex.from)}`:''}</span></div><svg class="spark" data-pts="${pts.map(p=>p??'').join(',')}"></svg></summary><div class="grid scroll">${cols.join('')}</div></details>`});
   return h}
 function maxDataMicro(){let r=0;for(let m=1;m<=NM;m++)if(hasData(m))r=m;return r}
@@ -584,7 +593,12 @@ function vAju(){const st=T();const k=ui.planK,se=S.sessions[k];
    ${se.ex.filter(e=>!e.arch).length<12?`<button class="btn g w" data-act="addex">+ Añadir ejercicio</button>`:''}
   </div></details>`;
   h+=`<details class="acc"><summary>Calendario · descargas</summary><div class="in"><p style="font-size:13px;color:var(--mut);margin-top:0">Toca un micro para ponerlo como DESCARGA. El RIR de cada semana se calcula solo; puedes fijarlo a mano.</p><div class="cal">${Array.from({length:NM},(_,m)=>{const r=rirWeek(m+1),d=!isNormal(m+1);
-    return `<div><button class="${d?'d':''}" style="width:100%" data-act="cal" data-m="${m+1}"><b>MICRO ${m2(m+1)}</b><small>${d?'DESCARGA':'Bloque '+r.block+' · '+r.label} · RIR ${r.auto===0&&!d?'fallo':r.auto}</small></button><input class="tin" style="height:38px;margin-top:4px;font-size:14px" inputmode="numeric" data-rirm="${m}" value="${esc(st.rirManual[m]??'')}" placeholder="RIR a mano" aria-label="RIR a mano micro ${m+1}"></div>`}).join('')}</div></div></details>`;
+    return `<div><button class="${d?'d':''}" style="width:100%" data-act="cal" data-m="${m+1}"><b>MICRO ${m2(m+1)}</b><small>${d?'DESCARGA':'Bloque '+r.block+' · '+r.label} · RIR ${r.auto===0&&!d?'fallo':r.auto}</small></button><input class="tin" style="height:38px;margin-top:4px;font-size:14px" inputmode="numeric" data-rirm="${m}" value="${esc(st.rirManual[m]??'')}" placeholder="RIR a mano" aria-label="RIR a mano micro ${m+1}"></div>`}).join('')}</div>
+   <div class="lbl" style="margin-top:16px">Por sesión · otro gimnasio o no tocaba</div>
+   <p style="font-size:13px;color:var(--mut);margin-top:0">OTRO GIMNASIO: apuntas igual, pero no cuenta para tu progresión. NO TOCABA: esa semana no tocaba hacer esa sesión.</p>
+   <div class="scroll"><table style="border-collapse:collapse;font-size:12px;min-width:${120+usedSessions().length*96}px"><tr><th></th>${usedSessions().map(({k})=>`<th style="padding:4px;text-align:left">${esc(sName(k))}</th>`).join('')}</tr>
+   ${Array.from({length:NM},(_,m)=>`<tr><td style="padding:4px;font-weight:700;white-space:nowrap">M${m2(m+1)}${isNormal(m+1)?'':' <span style="color:var(--blue)">DL</span>'}</td>${usedSessions().map(({k})=>`<td style="padding:2px"><select data-flag="${k}.${m}" style="height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:12px;width:92px"><option value="">—</option><option ${flagOf(k,m+1)==='OTRO GIMNASIO'?'selected':''}>OTRO GIMNASIO</option><option ${flagOf(k,m+1)==='NO TOCABA'?'selected':''}>NO TOCABA</option></select></td>`).join('')}</tr>`).join('')}</table></div>
+  </div></details>`;
   const num=(key,label,desc,pct)=>`<div class="st"><div><b style="font-size:14px">${label}</b><p>${esc(desc)}</p></div><input inputmode="decimal" data-set="${key}" data-pct="${pct?1:0}" value="${esc(pct?f(rnd(st[key]*100,2)):f(st[key]))}" aria-label="${esc(label)}"></div>`;
   h+=`<details class="acc"><summary>Cómo progresas</summary><div class="in">
    <div class="st"><div><b style="font-size:14px">Modo de esfuerzo</b><p>Al fallo = todas las semanas al fallo en el top set. RP = el RIR baja 3→2→1→0 a lo largo del bloque.</p></div><select data-set="mode"><option ${st.mode==='AL FALLO'?'selected':''}>AL FALLO</option><option ${st.mode!=='AL FALLO'?'selected':''}>RP (RIR 3→0)</option></select></div>
@@ -632,6 +646,7 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Top set, back-off y lineal','La 1.ª serie marca la progresión. La back-off va siempre con menos peso que el top set de hoy y con su rango; al llegar al máximo sube un escalón solo si sigue por debajo del top set. La lineal usa el mismo peso que la 1.ª.'],
 ['Descarga','Mismos ejercicios, la mitad de series (nunca menos de 2) y tus mismas reps con el peso justo para quedarte a 3 o más del fallo (Bell et al., Delphi 2023). RP la coloca cada 4-6 semanas; el informe la pide antes si hay fatiga.'],
 ['Volumen','Pump bajo, sin agujetas y carga fácil → +1 serie. Dolor, llegar con agujetas, volumen «demasiado», la mitad de ejercicios a la baja o pasar del MRV → −1 serie. La serie extra va al ejercicio que mejor progresa; la que se quita, al que duele o peor va.'],
+['Otro gimnasio y no tocaba','En Hoy, debajo del micro, marca la sesión como «Otro gimnasio» si entrenas fuera: apuntas igual, pero no cuenta para tu progresión. «No tocaba» = esa semana no tocaba esa sesión; la app pasa a la siguiente sin contarla como perdida. También desde Ajustes › Calendario.'],
 ['Cuándo cambiar un ejercicio','3 semanas sin mejorar: cambia la variante o el rango. 2 semanas con dolor moderado: cambia por otra variante. Dolor fuerte: ese día no se hace.']].map(([a,b])=>`<h4>${a}</h4><p>${b}</p>`).join('');
 
 /* ============ eventos ============ */
@@ -662,7 +677,7 @@ document.addEventListener('click',e=>{
     case'plk':ui.planK=+d.k;ui.delArm=null;render();break;
     case'mkdl':T().cal[+d.m-1]='DESCARGA';touch('set');render();break;
     case'cal':{const m=+d.m-1;T().cal[m]=T().cal[m]==='DESCARGA'?'NORMAL':'DESCARGA';touch('set');render();break}
-    case'done':{const k=ui.k,cur=curFor(k),i=+d.i,j=+d.j,ex=S.sessions[k].ex[i],s=ex.log[cur-1][j-1],r=planEx(ex,cur).rows[j-1];
+    case'done':{const k=ui.k,cur=curFor(k),i=+d.i,j=+d.j,ex=S.sessions[k].ex[i],s=ex.log[cur-1][j-1],r=planEx(ex,cur,k).rows[j-1];
       if(perf(cur,s)!=null&&b.closest('.set').classList.contains('done')){startTimer(T().rest||120);break}
       if(!isN(s[0])&&r&&isN(r.Z))s[0]=r.Z;if(!isN(repsOf(s))&&r&&isN(r.AA)){if(ex.uni||ex.log.some(m=>m.some(x=>isN(x[1])))){s[1]=r.AA;s[2]=r.AA}else s[2]=r.AA}
       if(!isN(s[3])&&r&&/^\d+$/.test(r.rirTxt))s[3]=+r.rirTxt;else if(!isN(s[3])&&r&&r.rirTxt==='FALLO')s[3]=0;
@@ -672,6 +687,7 @@ document.addEventListener('click',e=>{
     case'spain':{const ex=S.sessions[+d.k].ex[+d.i],R=ui.senR;ex.pain[R-1]=ex.pain[R-1]===d.v?null:d.v;touch('s'+d.k);render();break}
     case'feel':{const arr=S.feel[d.f][d.mu],R=ui.senR;arr[R-1]=arr[R-1]===d.v?null:d.v;touch('feel');render();break}
     case'meta':{const k=ui.k,cur=curFor(k),mt=S.sessions[k].meta[cur-1],v=d.f==='cal'?d.v:+d.v;mt[d.f]=mt[d.f]===v?null:v;touch('s'+k);render();break}
+    case'flag':{const k=ui.k,cur=curFor(k);S.sessions[k].meta[cur-1].flag=d.v||null;touch('s'+k);render();break}
     case'edit':openEdit(+d.k,+d.i,+d.m,+d.j);break;
     case'swap':openSwap(+d.k,+d.i);break;
     case'swm':{const v=+d.v;document.querySelectorAll('[data-act=swm]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#swj').value=f(v);break}
@@ -699,18 +715,18 @@ async function saveBackup(){const txt=JSON.stringify({app:'rt12',v:1,saved:Date.
   if(ok){try{localStorage.setItem(BKK,String(Date.now()))}catch(e){}syncUI();msg('Copia creada. Guárdala en un sitio seguro (Archivos, iCloud, Drive o un chat contigo mismo).');if(ui.tab==='hoy')render()}}
 function exportXlsx(){if(!window.XLSX){msg('No se pudo cargar el exportador de Excel.');return}
   const W=XLSX.utils,wb=W.book_new();
-  const reg=[['Sesión','Nº','Ejercicio','Músculo','Micro','Tipo semana','Serie','Carga (kg)','Reps I','Reps D','RIR','e1RM','vs micro anterior','Estado']];
+  const reg=[['Sesión','Nº','Ejercicio','Músculo','Micro','Tipo semana','Tipo sesión','Serie','Carga (kg)','Reps I','Reps D','RIR','e1RM','vs micro anterior','Nota','Estado']];
   S.sessions.forEach((s,k)=>s.ex.forEach((e,i)=>{if(!e.name)return;for(let m=1;m<=NM;m++)e.log[m-1].forEach((st,j)=>{if(!st.some(isN))return;const p=perf(m,st);
-    reg.push([sName(k),i+1,e.name,e.muscle,m,isNormal(m)?'NORMAL':'DESCARGA',j+1,st[0],st[1],st[2],st[3],p!=null?rnd(p,1):'',m>1?califCell(m,st,e.log[m-2][j]):'',e.arch?'Sustituido en micro '+e.arch:''])})}));
-  const ses=[['Sesión','Micro','PRS','Cafeína','RPE','Duración (min)','Calificación']];
-  S.sessions.forEach((s,k)=>s.meta.forEach((mt,m)=>{if(Object.values(mt).some(v=>v!=null&&v!==''))ses.push([sName(k),m+1,mt.prs,mt.caf,mt.rpe,mt.dur,mt.cal])}));
+    reg.push([sName(k),i+1,e.name,e.muscle,m,isNormal(m)?'NORMAL':'DESCARGA',flagOf(k,m)||'',j+1,st[0],st[1],st[2],st[3],p!=null?rnd(p,1):'',m>1?califCell(m,st,e.log[m-2][j]):'',j===0?(e.notes[m-1]||''):'',e.arch?'Sustituido en micro '+e.arch:''])})}));
+  const ses=[['Sesión','Micro','Tipo sesión','PRS','Cafeína','RPE','Duración (min)','Calificación']];
+  S.sessions.forEach((s,k)=>s.meta.forEach((mt,m)=>{if(Object.values(mt).some(v=>v!=null&&v!==''))ses.push([sName(k),m+1,mt.flag||'',mt.prs,mt.caf,mt.rpe,mt.dur,mt.cal])}));
   const fe=[['Músculo','Micro','Recuperación','Pump','Carga de trabajo']];
   MUS.forEach(mu=>{for(let m=1;m<=NM;m++){const a=S.feel.rec[mu][m-1],b=S.feel.pump[mu][m-1],c=S.feel.work[mu][m-1];if(a||b||c)fe.push([mu,m,a,b,c])}});
   const pa=[['Sesión','Ejercicio','Micro','Dolor']];S.sessions.forEach((s,k)=>s.ex.forEach(e=>e.pain.forEach((p,m)=>{if(p)pa.push([sName(k),e.name,m+1,p])})));
   const pl=[['Sesión','Nº','Ejercicio','Músculo','Salto kg','Serie','Tipo','Reps mín','Reps máx']];
   S.sessions.forEach((s,k)=>s.ex.forEach((e,i)=>{if(!e.name||e.arch)return;e.plan.forEach((p,j)=>{if(p&&p.type)pl.push([sName(k),i+1,e.name,e.muscle,e.jump,j+1,p.type,p.min,p.max])})}));
   const add=(rows,n,w)=>{const ws=W.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));W.book_append_sheet(wb,ws,n)};
-  add(reg,'Registro',[10,4,28,12,6,10,6,9,7,7,5,7,26,18]);add(ses,'Sesiones',[10,6,5,16,5,13,12]);add(fe,'Sensaciones',[12,6,24,8,14]);add(pa,'Dolor',[10,28,6,10]);add(pl,'Plan',[10,4,28,12,8,6,10,8,8]);
+  add(reg,'Registro',[10,4,28,12,6,10,14,6,9,7,7,5,7,26,24,18]);add(ses,'Sesiones',[10,6,14,5,16,5,13,12]);add(fe,'Sensaciones',[12,6,24,8,14]);add(pa,'Dolor',[10,28,6,10]);add(pl,'Plan',[10,4,28,12,8,6,10,8,8]);
   const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   shareOrDownload(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'entreno-'+stamp()+'.xlsx').then(ok=>ok&&msg('Excel creado.'))}
 function importText(t){try{const o=JSON.parse(t);if(!o||!o.docs)throw 0;applyDocs(o.docs);touch();ui.cur={};ui.openBk=true;render();setTimeout(()=>msg('Copia restaurada.'))}catch(e){msg('Esa copia no es válida.')}}
@@ -722,6 +738,8 @@ document.addEventListener('change',e=>{const t=e.target;
     if(fld==='type'){if(!t.value){ex.plan[+j]=null}else{p=p||{type:'',min:null,max:null};p.type=t.value;ex.plan[+j]=p}}
     else{if(!p){p={type:'',min:null,max:null};ex.plan[+j]=p}p[fld]=pn(t.value)}touch('s'+ui.planK);return}
   if(t.dataset.sname!=null){S.sessions[+t.dataset.sname].name=t.value.trim();touch('s'+t.dataset.sname);return}
+  if(t.dataset.flag){const [k,m]=t.dataset.flag.split('.').map(Number);S.sessions[k].meta[m].flag=t.value||null;touch('s'+k);return}
+  if(t.dataset.note!=null){const k=ui.k,cur=curFor(k);S.sessions[k].ex[+t.dataset.note].notes[cur-1]=t.value.trim()||null;touch('s'+k);return}
   if(t.dataset.rirm){T().rirManual[+t.dataset.rirm]=pn(t.value);touch('set');render();return}
   if(t.dataset.set){const key=t.dataset.set;if(key==='mode')T().mode=t.value;else{const v=pn(t.value);if(v!=null)T()[key]=t.dataset.pct==='1'?v/100:v}touch('set');return}
   if(t.dataset.matv){T().materials[+t.dataset.matv][1]=pn(t.value)??0;touch('set');return}
