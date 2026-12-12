@@ -91,7 +91,9 @@ nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 .ck svg{width:24px;height:24px}
 .set.done .ck{background:var(--ok);color:#fff}
 .cmp{margin:8px 0 0 38px;font-size:12px;font-weight:700}
-.exf{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px 16px;border-top:1px solid var(--line)}
+.exf{display:grid;gap:6px;padding:10px 16px 12px;border-top:1px solid var(--line)}
+.exf .chips,.wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.exf .chip,.wrap .chip{padding:6px 4px;text-align:center}
+.wrap.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .meta-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px}
 .meta-card h3{font-size:18px;margin-bottom:12px}
 .lbl{font-size:12px;font-weight:700;color:var(--mut);margin:12px 0 6px}
@@ -502,7 +504,7 @@ function vHoy(){
    <div class="lbl">RPE de la sesión</div><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-act="meta" data-f="rpe" data-v="${n}" aria-pressed="${mt.rpe===n}">${n}</button>`).join('')}</div>
    <div class="row2"><div><div class="lbl">Cafeína</div><input class="tin" data-meta="caf" list="cafl" value="${esc(mt.caf??'')}" placeholder="Nada"></div><div><div class="lbl">Duración (min)</div><input class="tin" inputmode="numeric" data-meta="dur" value="${esc(mt.dur??'')}" placeholder="80"></div></div>
    <datalist id="cafl"><option>Café</option><option>Monster</option><option>Monster + Café</option><option>Pre-entreno</option></datalist>
-   ${cur>1?`<div class="lbl">Calificación</div><div class="chips scroll">${CALIF.map(c=>`<button class="chip sm" data-act="meta" data-f="cal" data-v="${esc(c)}" aria-pressed="${mt.cal===c}">${esc(c)}</button>`).join('')}</div>`:''}
+   ${cur>1?`<div class="lbl">Calificación</div><div class="wrap c3">${CALIF.map(c=>`<button class="chip sm" data-act="meta" data-f="cal" data-v="${esc(c)}" aria-pressed="${mt.cal===c}">${esc(c)}</button>`).join('')}</div>`:''}
   </section>`;
   return h}
 const trend=(m,a,b)=>{const x=perf(m,a),y=b?perf(m-1,b):null;return x==null||y==null?'var(--mut)':x>y*1.005?'var(--ok)':x<y*0.995?'var(--bad)':'var(--mut)'};
