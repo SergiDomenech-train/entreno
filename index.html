@@ -490,7 +490,7 @@ function vHoy(){
           <button class="ck" data-act="done" data-i="${i}" data-j="${r.j}" aria-label="Serie hecha">${ICON.ck}</button></div>
           <div class="cmp" id="cmp-${i}-${r.j}">${cmpHTML(cur,s,prev)}</div>`}
       </div>`}).join('');
-    cards.push(`<article class="ex"><div class="exh"><div class="num">${nn}</div><div><h3>${esc(ex.name)}</h3><div class="meta"><span class="tag">${esc(ex.muscle||'Sin músculo')}</span><span class="tag">salto ${f(P.jump)} kg</span>${P.label?`<span class="tag ${statusTag(P.es.st||'')}${P.label==='PRIMERA VEZ'?'':''}">${esc(P.label)}</span>`:''}${P.leve?'<span class="tag warn">molestia leve la última semana</span>':''}</div>${ex.from&&ex.from===cur?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Sustituye a ${esc(ex.from_name||'')} desde este micro</div>`:''}</div><button class="link" style="margin-left:auto;flex:none" data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button></div>
+    cards.push(`<article class="ex"><div class="exh"><div class="num">${nn}</div><div><h3>${esc(ex.name)}</h3><div class="meta"><span class="tag">${esc(ex.muscle||'Sin músculo')}</span><span class="tag">salto ${f(P.jump)} kg</span>${P.label?`<span class="tag ${statusTag(P.es.st||'')}${P.label==='PRIMERA VEZ'?'':''}">${esc(P.label)}</span>`:''}${P.leve?'<span class="tag warn">molestia leve la última semana</span>':''}</div>${ex.from&&findOld(se,ex)?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Sustituye a ${esc(ex.from_name||'')} desde el MICRO ${m2(ex.from)}<br><button class="link" style="padding:6px 0" data-act="unswap" data-k="${k}" data-i="${i}" data-keep="1">Es el mismo ejercicio: recuperar su historial</button></div>`:''}</div><button class="link" style="margin-left:auto;flex:none" data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button></div>
       ${['ESTANCADO_3','DOLOR_REPETIDO','DOLOR_FUERTE'].includes(P.es.st)?`<div class="note ${P.es.st==='ESTANCADO_3'?'warn':'bad'}" style="margin:0 16px 12px">${esc((T().coach[P.es.st]||[])[1]||'')} <button class="link" data-act="swap" data-k="${k}" data-i="${i}">Cambiar ejercicio</button></div>`:''}
       ${sets||`<div class="set"><div class="why" style="margin-left:0">Sin series en el plan. Añádelas en Ajustes › Plan.</div></div>`}
       <div style="padding:0 16px 10px;border-top:1px solid var(--line)"><input class="tin" style="margin-top:10px;height:42px;font-size:15px" data-note="${i}" value="${esc(ex.notes[cur-1]??'')}" placeholder="Nota: regulación, molestias, próxima vez…" aria-label="Nota del ejercicio"></div>
@@ -694,6 +694,8 @@ document.addEventListener('click',e=>{
     case'swap':openSwap(+d.k,+d.i);break;
     case'swm':{const v=+d.v;document.querySelectorAll('[data-act=swm]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#swj').value=f(v);break}
     case'swdo':doSwap();break;
+    case'swren':{const {k,i}=ui.sw,nm=$('#swn').value.trim();if(!nm){$('#swerr').textContent='Escribe el nombre nuevo.';break}const ex=S.sessions[k].ex[i];ex.name=nm;ex.muscle=$('#swmu').value;const j=pn($('#swj').value);if(j!=null)ex.jump=j;ex.uni=$('#swu').checked;touch('s'+k);closeSheet();render();break}
+    case'unswap':unswap(+d.k,+d.i,d.keep==='1');break;
     case'esave':{const {k,i,m,j}=ui.ed,s=S.sessions[k].ex[i].log[m-1][j-1];['0','1','2','3'].forEach(n=>{s[+n]=pn($('#ed'+n).value)});touch('s'+k);closeSheet();render();break}
     case'eclear':{const {k,i,m,j}=ui.ed;S.sessions[k].ex[i].log[m-1][j-1]=[null,null,null,null];touch('s'+k);closeSheet();render();break}
     case'eclose':closeSheet();break;
@@ -767,7 +769,8 @@ function openSwap(k,i){const ex=S.sessions[k].ex[i],cur=curFor(k);ui.sw={k,i,cur
    <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px"><input type="checkbox" id="swp" checked style="width:20px;height:20px"> Mantener las mismas series y rangos de reps</label>
    <label style="display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:14px"><input type="checkbox" id="swu" ${ex.uni?'checked':''} style="width:20px;height:20px"> Unilateral</label>
    <p id="swerr" style="color:var(--bad);font-size:13px;margin:0 0 8px"></p>
-   <div class="row2"><button class="btn g" data-act="eclose">Cancelar</button><button class="btn" data-act="swdo">Cambiar</button></div>`;
+   <div class="row2"><button class="btn g" data-act="eclose">Cancelar</button><button class="btn" data-act="swdo">Cambiar</button></div>
+   <button class="btn g w" style="margin-top:8px" data-act="swren">Solo cambiar el nombre (mantiene el historial)</button>`;
   $('#sheet').classList.add('on');setTimeout(()=>$('#swn').focus(),50)}
 function doSwap(){const {k,i,cur}=ui.sw,se=S.sessions[k],old=se.ex[i],name=$('#swn').value.trim();
   if(!name){$('#swerr').textContent='Escribe el nombre del ejercicio nuevo.';return}
@@ -776,6 +779,11 @@ function doSwap(){const {k,i,cur}=ui.sw,se=S.sessions[k],old=se.ex[i],name=$('#s
   if($('#swp').checked)nw.plan=clone(old.plan);else nw.plan=[{type:'TOP SET',min:8,max:12},{type:'BACK-OFF',min:10,max:15},null,null,null];
   for(let m=cur;m<=NM;m++){nw.log[m-1]=old.log[m-1];old.log[m-1]=Array.from({length:NS},()=>[null,null,null,null]);nw.pain[m-1]=old.pain[m-1];old.pain[m-1]=null}
   old.arch=cur;se.ex.splice(i,1,nw);se.ex.push(old);touch('s'+k);closeSheet();render()}
+function findOld(se,nw){return se.ex.find(e=>e!==nw&&e.arch&&e.arch===nw.from&&e.name===nw.from_name)||null}
+function unswap(k,i,keepName){const se=S.sessions[k],nw=se.ex[i],old=findOld(se,nw);if(!old)return;
+  for(let m=nw.from;m<=NM;m++){if(nw.log[m-1].some(x=>x.some(isN)))old.log[m-1]=nw.log[m-1];if(nw.pain[m-1])old.pain[m-1]=nw.pain[m-1];if(nw.notes[m-1])old.notes[m-1]=nw.notes[m-1]}
+  if(keepName){old.name=nw.name;old.muscle=nw.muscle||old.muscle;if(isN(nw.jump))old.jump=nw.jump;old.plan=nw.plan;old.uni=nw.uni}
+  old.arch=null;se.ex.splice(se.ex.indexOf(old),1);se.ex.splice(se.ex.indexOf(nw),1,old);touch('s'+k);render()}
 function closeSheet(){$('#sheet').classList.remove('on')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
