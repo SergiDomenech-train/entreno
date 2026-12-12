@@ -1,0 +1,15 @@
+ENTRENO · cómo instalarla en el móvil (una sola vez, ~5 minutos, gratis)
+
+1. Crea una cuenta gratis en github.com (o entra con la tuya).
+2. Pulsa "+" > "New repository". Nombre: entreno. Público. "Create repository".
+3. Pulsa "uploading an existing file" y arrastra TODOS los archivos de esta carpeta
+   (index.html, sw.js, manifest.json, xlsx.min.js y los icon-*.png). "Commit changes".
+4. En el repositorio: Settings > Pages > Source: "Deploy from a branch",
+   Branch: main / (root) > Save. Espera 1-2 minutos.
+5. Te dará una dirección tipo  https://TU-USUARIO.github.io/entreno/
+6. En el iPhone ábrela con SAFARI > botón Compartir > "Añadir a pantalla de inicio".
+   (En Android: Chrome > menú ⋮ > "Instalar aplicación".)
+
+A partir de ahí se abre como una app, a pantalla completa y sin internet.
+Los datos se guardan en el móvil. Haz copia cada semana: Ajustes > Copia de seguridad.
+Para restaurar en otro móvil: instala igual y "Abrir archivo de copia".
