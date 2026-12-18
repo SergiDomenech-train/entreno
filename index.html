@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v13</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v14</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -397,7 +397,7 @@ function planEx(ex,cur,k){
       case'NUEVA':why=`Serie nueva: empieza con ${f(Z)} kg × ${S_}-${T_} reps y apunta cómo sale.`;break;
       case'QUITAR':why='Descarga: esta serie hoy no se hace.';break;
       case'SIN':why=`Primera vez: elige un peso con el que hagas ${S_}-${T_} reps.`;break}
-    Object.assign(r,{alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
+    Object.assign(r,{Rr:M?ls[3]:null,alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
   }
   const coach=coachOf(es.st);
   const label=CF===0?'PRIMERA VEZ':(coach[0]||'');
@@ -522,7 +522,7 @@ function vHoy(){
     const uni=ex.uni||ex.log.some(m=>m.some(s=>isN(s[1])));
     const sets=P.rows.map(r=>{if(!r)return'';const s=ex.log[cur-1][r.j-1],done=perf(cur,s)!=null;if(!r.off){tot++;if(done)dn++}
       const lr=r.M?ex.rest[r.M-1][r.j-1]:null;
-      const last=r.M?`<b>${f(r.Nl)}×${r.O}${isN(r.Pr)?' @'+r.Pr:''}</b>M${m2(r.M)}${isN(lr)?`<br>desc. ${fmtS(lr)}`:''}`:'<b>—</b>sin datos';
+      const last=r.M?`<b>${f(r.Nl)}×${r.O}</b><b style="font-size:13px">${isN(r.Rr)?(r.Rr===0?'RIR 0 · fallo':'RIR '+f(r.Rr)):'RIR —'}</b>M${m2(r.M)}${isN(lr)?`<br>desc. ${fmtS(lr)}`:''}`:'<b>—</b>sin datos';
       const tg=r.Z!=null?`${f(r.Z)} <small>kg</small> × ${r.AA} <small>@ ${esc(r.rirTxt)}</small>`:`<small>${r.off?'No se hace hoy':'Elige peso'}</small>`;
       const fl=(n,lab,v,ph)=>`<label class="fld"><span>${lab}</span><input inputmode="decimal" data-in="${i}.${r.j}.${n}" value="${esc(f(v))}" placeholder="${esc(ph??'')}" aria-label="${lab} serie ${r.j}"></label>`;
       const prev=cur>1?ex.log[cur-2][r.j-1]:null;
