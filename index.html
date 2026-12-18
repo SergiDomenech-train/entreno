@@ -7,8 +7,8 @@
 <title>Registro de entrenamiento</title>
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Entreno">
-<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SDDS Fit">
+<link rel="apple-touch-icon" href="logo-180.png"><link rel="icon" href="logo-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -408,10 +408,11 @@ function weekVerdict(R){
   const Hh=hc?hs/hc:null,I=isN(G)&&isN(Hh)?Hh-G:0;
   let J=0;for(let m=1;m<=R;m++)if(!isNormal(m))J=m;const K=R-J,L=R&&!isNormal(R);
   let V='';if(R){V=L?'EN_DESCARGA':(F>=st.pctDown||K>=st.maxWeeks||E>=3||(I>=1.5*st.prsDrop&&F>=st.pctDown/2))?'DESCARGA':(F>=st.pctDown/2||I>=st.prsDrop||E>=1||K>=st.maxWeeks-2)?'VIGILA':'SIGUE'}
+  const recent=J>0&&K<4;if(V==='DESCARGA'&&recent)V='VIGILA';
   const parts=()=>(F>=st.pctDown/2?`${C} de ${A} ejercicios bajan (${rnd(F*100)}%). `:'')+(I>=st.prsDrop?`Tu PRS ha caído ${f(rnd(I,1))} puntos respecto a tu media. `:'')+(E>=1?`${E} ejercicio(s) con dolor moderado o fuerte. `:'')+(K>=st.maxWeeks-2?`Llevas ${K} semanas seguidas sin descargar. `:'');
   const title={SIGUE:'✔ Sigue apretando',VIGILA:'⚠ Vigila',DESCARGA:'↓ Toca descargar la semana que viene',EN_DESCARGA:'↓ Semana de descarga'}[V]||'Sin datos';
   const text=V==='SIGUE'?`Semana buena: ${B} de ${A} ejercicios mejoran y ${C} bajan. Llevas ${K} semana(s) sin descargar. Sigue igual: en Hoy tienes los pesos de la semana que viene.`:
-    V==='VIGILA'?'Ojo: '+parts()+'No añadas nada extra esta semana, duerme y come bien. Si la semana que viene se repite, descarga.':
+    V==='VIGILA'?'Ojo: '+parts()+(recent?`Descargaste en el MICRO ${m2(J)} y solo llevas ${K} semana(s): no toca otra descarga hasta tener 4 semanas para valorar. Duerme y come bien y sigue.`:'No añadas nada extra esta semana, duerme y come bien. Si la semana que viene se repite, descarga.'):
     V==='DESCARGA'?'Toca descargar: '+parts()+`Marca el MICRO ${m2(R+1)} como descarga y en Hoy te saldrán las series y los kilos de la descarga.`:
     V==='EN_DESCARGA'?'Semana de descarga: aquí no se mide el rendimiento. La semana que viene vuelves a tus pesos y deberías superarlos.':'Todavía no hay datos de esta semana.';
   return {V,title,text,A,B,C,D,Nn,E,F,G,Hh,I,K,exs}
@@ -488,7 +489,7 @@ function microSel(id,m){return `<div class="mstep"><button data-act="${id}" data
 /* ---- HOY ---- */
 function vHoy(){
   if(ui.k==null)ui.k=defaultK();const k=ui.k,se=S.sessions[k],cur=curFor(k),rw=rirWeek(cur),deload=!isNormal(cur);
-  const an4=lastNormal(cur),wv=an4?weekVerdict(an4):null;
+  const an4=lastNormal(cur),wv=an4?weekVerdict(an4):null;let dlBetween=0;for(let m=an4+1;m<cur;m++)if(!isNormal(m))dlBetween=m;
   const chips=usedSessions().map(({k:i})=>`<button class="chip" data-act="sess" data-k="${i}" aria-pressed="${i===k}">${esc(sName(i))}</button>`).join('');
   const vtxt={SIGUE:'Sigue apretando',VIGILA:'Vigila',DESCARGA:'Descarga recomendada',EN_DESCARGA:'Vienes de descargar'};
   let h=`<div class="chips scroll">${chips}</div>
@@ -505,6 +506,7 @@ function vHoy(){
   if(fl==='OTRO GIMNASIO')h+=`<div class="note dl"><b>Entrenas en otro gimnasio</b>Apunta igual: se guarda, pero no cuenta para tu progresión ni para el informe. La próxima vez se compara con tu última sesión normal.</div>`;
   {const d=lastBk(),days=d?Math.floor((Date.now()-d)/864e5):null;if(days==null||days>=7)h+=`<div class="note warn"><b>${days==null?'Haz tu primera copia de seguridad':'Hace '+days+' días que no haces copia'}</b>Tus datos viven en este móvil. Guarda una copia en Archivos/iCloud o mándatela por WhatsApp. <button class="link" data-act="bkfile">Hacer copia ahora</button></div>`}
   if(deload)h+=`<div class="note dl"><b>Semana de descarga</b>Mismos ejercicios, menos series (mínimo ${T().dlMin} por ejercicio) y tus mismas reps con menos peso, para quedarte a ${T().dlRir} o más del fallo.</div>`;
+  else if(dlBetween)h+=`<div class="note ok"><b>RIR objetivo: top set ${rw.rir===0?'al fallo':rw.rir}${T().boRir>0?` · back-off ${rw.rir+T().boRir}`:''}</b>Vienes de la descarga del MICRO ${m2(dlBetween)}. Vuelves a tus pesos: la progresión sigue desde tu última semana normal (MICRO ${m2(an4)}). La descarga no cuenta.</div>`;
   else h+=`<div class="note ${wv&&wv.V==='DESCARGA'?'bad':wv&&wv.V==='VIGILA'?'warn':''}"><b>RIR objetivo: top set ${rw.rir===0?'al fallo':rw.rir}${T().boRir>0?` · back-off ${rw.rir+T().boRir}`:''}</b>${an4?`Informe del MICRO ${m2(an4)}: ${vtxt[wv.V]||'—'}.`:'Sin semanas anteriores.'} ${an4?`Comparando con tu última semana normal (MICRO ${m2(an4)}).`:''}${wv&&wv.V==='DESCARGA'&&isNormal(cur)?` <button class="link" data-act="mkdl" data-m="${cur}">Marcar MICRO ${m2(cur)} como descarga</button>`:''}</div>`;
   let tot=0,dn=0;const cards=[];
   let nn=0;se.ex.forEach((ex,i)=>{if(!ex.name||ex.arch)return;nn++;const P=planEx(ex,cur,k);
