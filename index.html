@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v12</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v13</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -260,7 +260,8 @@ const LSK='rt12.v1';
 try{const c=JSON.parse(localStorage.getItem(LSK)||'null');if(c)applyDocs(c,true)}catch(e){}
 function migrate(){const st=S.set;if((st.v||1)<2){st.rest=60;const c=st.coach||(st.coach={});
   if(c.ESTANCADO_3&&/3\+/.test(c.ESTANCADO_3[0]||''))c.ESTANCADO_3=['■ ESTANCADO 4+ SEM.','4 semanas o más sin mejorar peso, reps ni RIR: cambia la variante (otra máquina, agarre o ángulo) o el rango de reps. Si pasa en varios ejercicios a la vez, es fatiga: descarga.'];
-  if(c.ESTANCADO_2&&/2 SEM/.test(c.ESTANCADO_2[0]||''))c.ESTANCADO_2=['■ SIN MEJORAR 2-3 SEM.','Revisa descanso entre series, técnica y sueño. Si llegas a 4 semanas sin mejorar, cambia la variante.'];st.v=2}}
+  if(c.ESTANCADO_2&&/2 SEM/.test(c.ESTANCADO_2[0]||''))c.ESTANCADO_2=['■ SIN MEJORAR 2-3 SEM.','Revisa descanso entre series, técnica y sueño. Si llegas a 4 semanas sin mejorar, cambia la variante.'];st.v=2}
+  if(st.v<3){for(const m of st.materials||[])if(/placas/i.test(m[0])&&m[1]===7)m[1]=2.3;for(const se of S.sessions)for(const e of se.ex)if(e.jump===7)e.jump=2.3;st.v=3;try{localStorage.setItem(LSK,JSON.stringify(allDocs()))}catch(e){}}}
 function docOf(id){if(id[0]==='s'&&id!=='set')return S.sessions[+id.slice(1)];return id==='feel'?S.feel:S.set}
 function applyDocs(docs){for(const id in docs){const v=docs[id];if(!v)continue;
   if(id==='feel')S.feel=v;else if(id==='set')S.set=Object.assign(S.set,{v:1},v);else if(/^s\d+$/.test(id))S.sessions[+id.slice(1)]=normSession(v)}migrate()}
@@ -368,6 +369,13 @@ function planEx(ex,cur,k){
     if(Y==='TOPE_SUBE')AA=Math.min(T_,Math.max(S_,N(AC)));else if(Y==='SUBE')AA=Math.min(T_,N(AC));else if(Y==='TOPE_RIR')AA=T_;
     else if(Y==='REPS'||Y==='RECTA')AA=Math.max(1,Math.min(T_,X));else if(Y==='BAJA')AA=Math.min(T_,Math.max(S_,ADr));
     else if(Y==='DESCARGA')AA=isN(O)?(jump>0?Math.min(O,T_):Math.max(1,O-st.dlRir)):S_;else if(Y==='NUEVA')AA=S_;
+    let alts=null;
+    if(Y==='TOPE_SUBE'&&V!=null&&jump>0&&N(W)>0){const lim=type==='BACK-OFF'&&isN(Z1)?Z1:Infinity,opts=[];
+      for(let n=1;n<=3;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;let bo=null;
+        for(let k=S_;k<=T_;k++){const pc=L*(1+(k+Q)/30)/U-1;if(pc<0)continue;if(!bo||Math.abs(pc-st.target)<Math.abs(bo.pc-st.target))bo={L,rr:k,pc}}
+        if(bo)opts.push(bo)}
+      const good=opts.filter(o=>o.pc>=st.target-0.0005).sort((x,y)=>x.pc-y.pc);if(good.length){Z=good[0].L;AA=good[0].rr}
+      if(opts.length>1)alts=opts}
     if(j===1)Z1=Z;
     let pct=null,sugPct=null;
     if(Y==='DESCARGA'&&U!=null){if(N(Z)>0)sugPct=Z/U;const ch=ex.dlp?ex.dlp[cur-1][j-1]:null;
@@ -379,7 +387,7 @@ function planEx(ex,cur,k){
     const mx=Math.max(Q,P)+1,alt=M>0&&Math.max(Q,P)<3;
     let why='';
     switch(Y){
-      case'TOPE_SUBE':why=`▲ Llegaste a ${O} reps, el máximo de tu rango (${S_}-${T_}): sube a ${f(Z)} kg y busca ${AA} reps (dentro de tu rango).`+(alt?` O bien mantén ${f(W)} kg × ${T_} dejando ${mx} en recámara.`:'');break;
+      case'TOPE_SUBE':why=`▲ Llegaste a ${O} reps, el máximo de tu rango (${S_}-${T_}): sube a ${f(Z)} kg × ${AA}`+(N(Z)-N(W)>jump+0.01?` (${rnd((Z-W)/jump)} escalones de ${f(jump)} kg)`:'')+`: mejora ~${f(rnd((Z*(1+(AA+Q)/30)/U-1)*100,1))}% tu rendimiento sin salirte del rango.`+(alt?` O bien mantén ${f(W)} kg × ${T_} dejando ${mx} en recámara.`:'');break;
       case'TOPE_RIR':why=`◆ Ya estás en el máximo (${T_} reps). Mantén ${f(W)} kg × ${T_} dejando ${AR} en recámara: es progresar sin pasarte del rango. `+(jump===0?'Sin escalón de peso.':!AT?'Es back-off: no puede igualar el peso del top set.':`Con ${f(W+jump)} kg harías ~${AC??''} reps, por debajo de ${S_}: cuando lo saques con ${AR} en recámara, sube.`);break;
       case'SUBE':why=`▲ Salto pequeño (+${f(rnd(AQ*100,1))}%): sube a ${f(Z)} kg × ${AA} (rango ${S_}-${T_}), como hace RP.`;break;
       case'REPS':why=(j>1&&type==='BACK-OFF'&&N(W)!==N(Nl)?`Back-off a ${f(W)} kg (por debajo del top set): ${AA} reps.`:`► Mismo peso, ${AA} reps${AA>O?` (+${AA-O})`:''}, sin pasar de ${T_}.`)+(alt?` O bien: ${f(W)} kg × ${Math.min(O,T_)} dejando ${mx} en recámara.`:'');break;
@@ -389,7 +397,7 @@ function planEx(ex,cur,k){
       case'NUEVA':why=`Serie nueva: empieza con ${f(Z)} kg × ${S_}-${T_} reps y apunta cómo sale.`;break;
       case'QUITAR':why='Descarga: esta serie hoy no se hace.';break;
       case'SIN':why=`Primera vez: elige un peso con el que hagas ${S_}-${T_} reps.`;break}
-    Object.assign(r,{RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
+    Object.assign(r,{alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
   }
   const coach=coachOf(es.st);
   const label=CF===0?'PRIMERA VEZ':(coach[0]||'');
@@ -521,6 +529,7 @@ function vHoy(){
       return `<div class="set ${r.off?'off':''} ${done?'done':''}" id="set-${i}-${r.j}">
         <div class="setr"><div class="sn">${r.j}</div><div><div class="ty">${esc(r.type)} · ${r.S}-${r.T} reps</div><div class="tgt">${tg}</div></div><div class="last">Última vez${last}</div></div>
         <div class="why">${esc(r.why)}</div>
+        ${r.alts?`<div class="rml">Opciones: ${r.alts.map(o=>`<b>${f(o.L)}×${o.rr}</b> <span style="color:${o.pc>=T().target-0.0005?'var(--ok)':o.pc<0?'var(--bad)':'var(--mut)'}">(${o.pc>0?'+':''}${f(rnd(o.pc*100,1))}%)</span>`).join(' · ')}</div>`:''}
         ${r.Y!=='DESCARGA'&&!r.off?`<div class="rml" id="rm-${i}-${r.j}">${rmHTML(r,s,cur)}</div>`:''}
         ${r.Y==='DESCARGA'&&r.RM?`<div class="dlp"><div class="ty">Intensidad · tu RM estimado ${f(rnd(r.RM,1))} kg</div><div class="wrap c4">${[[null,'Sug.'+(r.sugPct?' '+rnd(r.sugPct*100)+'%':'')],[50],[55],[60],[65],[70],[75],[80]].map(([v,l])=>`<button class="chip sm" data-act="dlp" data-i="${i}" data-j="${r.j}" data-v="${v??''}" aria-pressed="${(ex.dlp[cur-1][r.j-1]??null)===v}">${l||v+'%'}</button>`).join('')}</div></div>`:''}
         ${r.off?'':`<div class="inp ${uni?'uni':''}">${fl(0,'KG',s[0],r.Z!=null?f(r.Z):'')}${uni?fl(1,'REPS I',s[1],r.AA)+fl(2,'REPS D',s[2],r.AA):fl(2,'REPS',s[2]??s[1],r.AA)}${fl(3,'RIR',s[3],r.rirTxt&&r.rirTxt!=='FALLO'&&r.rirTxt[0]!=='~'?r.rirTxt:'0')}
