@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v11</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v12</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -94,6 +94,7 @@ nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 .exf{display:grid;gap:6px;padding:10px 16px 12px;border-top:1px solid var(--line)}
 .exf .chips,.wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.exf .chip,.wrap .chip{padding:6px 4px;text-align:center}
 .wrap.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rml{margin:-4px 0 10px 38px;font-size:12px;color:var(--mut);line-height:1.45}.rml b{color:var(--ink)}
 .dlp{margin:0 0 10px 38px}.dlp .ty{margin-bottom:6px}.dlp .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .sens{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 8px;align-items:center;margin:10px 0 0 38px;font-size:11px;font-weight:700;color:var(--mut)}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -520,6 +521,7 @@ function vHoy(){
       return `<div class="set ${r.off?'off':''} ${done?'done':''}" id="set-${i}-${r.j}">
         <div class="setr"><div class="sn">${r.j}</div><div><div class="ty">${esc(r.type)} · ${r.S}-${r.T} reps</div><div class="tgt">${tg}</div></div><div class="last">Última vez${last}</div></div>
         <div class="why">${esc(r.why)}</div>
+        ${r.Y!=='DESCARGA'&&!r.off?`<div class="rml" id="rm-${i}-${r.j}">${rmHTML(r,s,cur)}</div>`:''}
         ${r.Y==='DESCARGA'&&r.RM?`<div class="dlp"><div class="ty">Intensidad · tu RM estimado ${f(rnd(r.RM,1))} kg</div><div class="wrap c4">${[[null,'Sug.'+(r.sugPct?' '+rnd(r.sugPct*100)+'%':'')],[50],[55],[60],[65],[70],[75],[80]].map(([v,l])=>`<button class="chip sm" data-act="dlp" data-i="${i}" data-j="${r.j}" data-v="${v??''}" aria-pressed="${(ex.dlp[cur-1][r.j-1]??null)===v}">${l||v+'%'}</button>`).join('')}</div></div>`:''}
         ${r.off?'':`<div class="inp ${uni?'uni':''}">${fl(0,'KG',s[0],r.Z!=null?f(r.Z):'')}${uni?fl(1,'REPS I',s[1],r.AA)+fl(2,'REPS D',s[2],r.AA):fl(2,'REPS',s[2]??s[1],r.AA)}${fl(3,'RIR',s[3],r.rirTxt&&r.rirTxt!=='FALLO'&&r.rirTxt[0]!=='~'?r.rirTxt:'0')}
           <button class="ck" data-act="done" data-i="${i}" data-j="${r.j}" aria-label="Serie hecha">${ICON.ck}</button></div>
@@ -550,6 +552,10 @@ function vHoy(){
   return h}
 const trend=(m,a,b)=>{const x=perf(m,a),y=b?perf(m-1,b):null;return x==null||y==null?'var(--mut)':x>y*1.005?'var(--ok)':x<y*0.995?'var(--bad)':'var(--mut)'};
 const shortQ=t=>t.replace(/CARGA/g,' kg').replace(/REPS/g,' reps').replace(' & ',' · ');
+function rmHTML(r,s,cur){if(!r||!r.RM)return'';const p=perf(cur,s);
+  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b>`:'');
+  if(p!=null){const d=p/r.RM-1;t+=`<br>Hoy: RM <b>${f(rnd(p,1))} kg</b> <span style="color:${d>0.005?'var(--ok)':d<-0.005?'var(--bad)':'var(--mut)'}">(${d>0?'+':''}${f(rnd(d*100,1))}%)</span>${N(s[0])>0?` · al ${rnd(s[0]/p*100)}%`:''}`}
+  return t}
 function cmpHTML(m,s,prev,tech){const t=califCell(m,s,prev);if(!t)return'';if(tech)return `<span style="color:var(--blue)">Técnica · nueva referencia (vs MICRO ${m2(m-1)}: ${esc(shortQ(t))})</span>`;return `<span style="color:${trend(m,s,prev)}">vs MICRO ${m2(m-1)}: ${esc(shortQ(t))}</span>`}
 
 /* ---- REGISTRO ---- */
@@ -691,6 +697,7 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Volumen','Pump bajo, sin agujetas y carga fácil → +1 serie. Dolor, llegar con agujetas, volumen «demasiado», la mitad de ejercicios a la baja o pasar del MRV → −1 serie. La serie extra va al ejercicio que mejor progresa; la que se quita, al que duele o peor va.'],
 ['Empezar y terminar','Pulsa «Empezar sesión» al llegar y «Terminar» al acabar: la duración se apunta sola. Si se te olvida empezar, arranca al marcar la primera serie.'],
 ['Descanso','Al marcar una serie (✓) arranca el descanso en 1:00 (+15/+30 para alargar). Se guarda el descanso real al acabar, al pausarlo o al empezar la siguiente serie; la semana siguiente lo ves en «Última vez».'],
+['RM aproximado','En cada serie ves tu RM aproximado (de la última vez: carga, reps y RIR) y a qué % trabajas con el peso que toca hoy. Al apuntar la serie ves el RM de hoy y si sube o baja.'],
 ['Descarga con % del RM','En descarga te sugiero el peso desde tu RM estimado de la semana anterior (carga, reps y RIR). Si te sientes más o menos cargado, elige el % (50-80 %) y te digo peso y reps para quedarte a 3+ del fallo.'],
 ['Estancado','Un ejercicio está estancado tras 4 semanas sin mejorar ni peso, ni reps, ni RIR en ninguna serie. Con 2-3 semanas te avisa antes.'],
 ['Mejor técnica','Si bajas peso a propósito para mejorar la técnica, marca «Mejor técnica» debajo de las series de ese ejercicio. Esa semana no cuenta como retroceso ni como estancamiento, y pasa a ser la referencia desde la que progresas.'],
@@ -722,6 +729,7 @@ setInterval(()=>{const c=document.getElementById('sclock');if(c)c.textContent=fm
 
 function refreshSet(i,j){const k=ui.k,cur=curFor(k),ex=S.sessions[k].ex[i],s=ex.log[cur-1][j-1];
   const el=document.getElementById(`set-${i}-${j}`);if(el)el.classList.toggle('done',perf(cur,s)!=null);
+  {const rr=planEx(ex,cur,k).rows[j-1],el=document.getElementById(`rm-${i}-${j}`);if(el&&rr)el.innerHTML=rmHTML(rr,s,cur)}
   const c=document.getElementById(`cmp-${i}-${j}`);if(c)c.innerHTML=cmpHTML(cur,s,cur>1?ex.log[cur-2][j-1]:null,ex.tech[cur-1]);
   let t=0,d=0;document.querySelectorAll('.set:not(.off) .ck').forEach(b=>{t++;if(b.closest('.set').classList.contains('done'))d++});const pb=$('#pbar');if(pb)pb.style.width=(t?d/t*100:0)+'%'}
 
