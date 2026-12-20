@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v20</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v21</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -246,7 +246,7 @@ function normSession(s){
   const ex=(s.ex||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',jump:e.jump??null,
     plan:Array.from({length:NS},(_,i)=>{const p=(e.plan||[])[i];return p?{type:p[0]??p.type,min:p[1]??p.min??null,max:p[2]??p.max??null}:null}),
     log:Array.from({length:NM},(_,m)=>Array.from({length:NS},(_,i)=>{const st=((e.log||[])[m]||[])[i];return st?[st[0]??null,st[1]??null,st[2]??null,st[3]??null]:[null,null,null,null]})),
-    pain:Array.from({length:NM},(_,m)=>(e.pain||[])[m]??null),uni:!!e.uni,arch:e.arch||null,from:e.from||null,from_name:e.from_name||null,notes:Array.from({length:NM},(_,m)=>(e.notes||[])[m]??null),tech:Array.from({length:NM},(_,m)=>!!(e.tech||[])[m]),rest:A2(e.rest),spain:A2(e.spain),spump:A2(e.spump),dlp:A2(e.dlp),rec:A1(e.rec),work:A1(e.work)}));
+    pain:Array.from({length:NM},(_,m)=>(e.pain||[])[m]??null),uni:!!e.uni,arch:e.arch||null,from:e.from||null,from_name:e.from_name||null,notes:Array.from({length:NM},(_,m)=>(e.notes||[])[m]??null),tech:Array.from({length:NM},(_,m)=>!!(e.tech||[])[m]),rest:A2(e.rest),spain:A2(e.spain),spump:A2(e.spump),dlp:A2(e.dlp),rec:A1(e.rec),work:A1(e.work),iso:e.iso??null}));
   return {name:s.name||'',ex,meta:Array.from({length:NM},(_,m)=>Object.assign({prs:null,caf:null,rpe:null,dur:null,cal:null,flag:null,start:null,end:null},(s.meta||[])[m]||{}))};
 }
 function fromSeed(){
@@ -419,7 +419,7 @@ function planEx(ex,cur,k){
       case'NUEVA':why=`Serie nueva: empieza con ${f(Z)} kg × ${S_}-${T_} reps y apunta cómo sale.`;break;
       case'QUITAR':why='Descarga: esta serie hoy no se hace.';break;
       case'SIN':why=`Primera vez: elige un peso con el que hagas ${S_}-${T_} reps.`;break}
-    Object.assign(r,{TG,Rr:M?ls[3]:null,alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
+    Object.assign(r,{iso:isIso(ex),TG,Rr:M?ls[3]:null,alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
   }
   const coach=coachOf(es.st);
   const label=CF===0?'PRIMERA VEZ':(coach[0]||'');
@@ -561,7 +561,7 @@ function vHoy(){
           <div class="sens"><span>Dolor</span><div class="seg">${['No','Leve','Mod.','Fuerte'].map((l,pi)=>`<button data-act="sp" data-i="${i}" data-j="${r.j}" data-v="${pi}" aria-pressed="${ex.spain[cur-1][r.j-1]===pi}" class="${pi>=2?'w':''}">${l}</button>`).join('')}</div>
             <span>Pump</span><div class="seg s3">${PUMP.map(p=>`<button data-act="spu" data-i="${i}" data-j="${r.j}" data-v="${p}" aria-pressed="${ex.spump[cur-1][r.j-1]===p}">${p}</button>`).join('')}</div></div>`}
       </div>`}).join('');
-    cards.push(`<article class="ex"><div class="exh"><div class="num">${nn}</div><div><h3>${esc(ex.name)}</h3><div class="meta"><span class="tag">${esc(ex.muscle||'Sin músculo')}</span><span class="tag">salto ${f(P.jump)} kg</span>${P.label?`<span class="tag ${statusTag(P.es.st||'')}${P.label==='PRIMERA VEZ'?'':''}">${esc(P.label)}</span>`:''}${P.leve?'<span class="tag warn">molestia leve la última semana</span>':''}</div>${ex.from&&findOld(se,ex)?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Sustituye a ${esc(ex.from_name||'')} desde el MICRO ${m2(ex.from)}<br><button class="link" style="padding:6px 0" data-act="unswap" data-k="${k}" data-i="${i}" data-keep="1">Es el mismo ejercicio: recuperar su historial</button></div>`:''}</div><button class="link" style="margin-left:auto;flex:none" data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button></div>
+    cards.push(`<article class="ex"><div class="exh"><div class="num">${nn}</div><div><h3>${esc(ex.name)}</h3><div class="meta"><span class="tag">${esc(ex.muscle||'Sin músculo')}</span><span class="tag">salto ${f(P.jump)} kg</span><span class="tag">${isIso(ex)?'Aislamiento':'Básico'}</span>${P.label?`<span class="tag ${statusTag(P.es.st||'')}${P.label==='PRIMERA VEZ'?'':''}">${esc(P.label)}</span>`:''}${P.leve?'<span class="tag warn">molestia leve la última semana</span>':''}</div>${ex.from&&findOld(se,ex)?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Sustituye a ${esc(ex.from_name||'')} desde el MICRO ${m2(ex.from)}<br><button class="link" style="padding:6px 0" data-act="unswap" data-k="${k}" data-i="${i}" data-keep="1">Es el mismo ejercicio: recuperar su historial</button></div>`:''}</div><button class="link" style="margin-left:auto;flex:none" data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button></div>
       ${['ESTANCADO_3','DOLOR_REPETIDO','DOLOR_FUERTE'].includes(P.es.st)?`<div class="note ${P.es.st==='ESTANCADO_3'?'warn':'bad'}" style="margin:0 16px 12px">${esc((T().coach[P.es.st]||[])[1]||'')} <button class="link" data-act="swap" data-k="${k}" data-i="${i}">Cambiar ejercicio</button></div>`:''}
       ${sets||`<div class="set"><div class="why" style="margin-left:0">Sin series en el plan. Añádelas en Ajustes › Plan.</div></div>`}
       <div style="padding:12px 16px 0;border-top:1px solid var(--line)"><button class="chip" style="width:100%;${ex.tech[cur-1]?'background:var(--blueb);color:var(--blue);border-color:var(--blue)':''}" data-act="tech" data-i="${i}" aria-pressed="${ex.tech[cur-1]}">${ex.tech[cur-1]?'✓ Mejor técnica · nueva referencia':'Mejor técnica (bajé peso a propósito)'}</button>
@@ -584,9 +584,12 @@ function vHoy(){
 const trend=(m,a,b)=>{const x=perf(m,a),y=b?perf(m-1,b):null;return x==null||y==null?'var(--mut)':x>y*1.005?'var(--ok)':x<y*0.995?'var(--bad)':'var(--mut)'};
 const shortQ=t=>t.replace(/CARGA/g,' kg').replace(/REPS/g,' reps').replace(' & ',' · ');
 const ZONES={'TOP SET':[76,87],'BACK-OFF':[68,76],'LINEAL':[68,85],'INDEPENDIENTE':[68,85]};
-function zoneTag(type,pc){const z=ZONES[type]||[60,85];return pc<z[0]?`<span style="color:var(--warn)">⚠ ligero para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:pc>z[1]?`<span style="color:var(--warn)">⚠ pesado para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:`<span style="color:var(--ok)">✓ zona ${type==='TOP SET'?'top set':type==='BACK-OFF'?'back-off':'hipertrofia'}</span>`}
+const ZONES_ISO={'TOP SET':[70,80],'BACK-OFF':[63,73],'LINEAL':[63,80],'INDEPENDIENTE':[63,80]};
+const ISO_RE=/cruce|contractora|lateral|\blats?\b|p[aá]jaro|curl|extensi[oó]n|katana|franc[eé]s|patada|abductor|aductor|predicador|pull ?over|abdominal|face ?pull|elevaci|gemelo|crunch|tr[ií]ceps|b[ií]ceps|aperturas|peck|fly/i;
+const isIso=e=>e.iso!=null?!!e.iso:ISO_RE.test(e.name||'');
+function zoneTag(type,pc,iso){const z=(iso?ZONES_ISO:ZONES)[type]||[63,85];return pc<z[0]?`<span style="color:var(--warn)">⚠ ligero para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:pc>z[1]?`<span style="color:var(--warn)">⚠ pesado para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:`<span style="color:var(--ok)">✓ zona ${type==='TOP SET'?'top set':type==='BACK-OFF'?'back-off':'hipertrofia'}</span>`}
 function rmHTML(r,s,cur){if(!r||!r.RM)return'';const p=perf(cur,s);
-  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100)}`:'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
+  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100,r.iso)}`:'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
   if(p!=null){const d=p/r.RM-1;t+=`<br>Hoy: RM <b>${f(rnd(p,1))} kg</b> <span style="color:${d>0.005?'var(--ok)':d<-0.005?'var(--bad)':'var(--mut)'}">(${d>0?'+':''}${f(rnd(d*100,1))}%)</span>${N(s[0])>0?` · al ${rnd(s[0]/p*100)}%`:''}`}
   return t}
 function cmpHTML(m,s,prev,tech){const t=califCell(m,s,prev);if(!t)return'';if(tech)return `<span style="color:var(--blue)">Técnica · nueva referencia (vs MICRO ${m2(m-1)}: ${esc(shortQ(t))})</span>`;return `<span style="color:${trend(m,s,prev)}">vs MICRO ${m2(m-1)}: ${esc(shortQ(t))}</span>`}
@@ -665,13 +668,14 @@ function vAju(){const st=T();const k=ui.planK,se=S.sessions[k];
   let h=`<div class="hero"><h1>Ajustes</h1></div>`;
   h+=`<details class="acc" open><summary>Plan · tus series</summary><div class="in">
    <div class="chips scroll">${S.sessions.map((s,i)=>`<button class="chip sm" data-act="plk" data-k="${i}" aria-pressed="${i===k}">${esc(s.name||'Sesión '+(i+1))}</button>`).join('')}</div>
-   <div class="note" style="margin:12px 0"><b>Rangos para hipertrofia</b>Pone en todas tus sesiones las <b>top sets en 6-8 reps</b> (~76-83 % RM) y las <b>back-offs en 8-12</b> (~68-76 %). Tus registros no se tocan. <button class="btn g w" style="margin-top:10px;${ui.rangeArm?'color:var(--bad)':''}" data-act="ranges">${ui.rangeArm?'¿Seguro? Toca otra vez para aplicarlo':'Ajustar rangos a las zonas'}</button>${ui.rangeDone?`<p style="margin:8px 0 0;color:var(--ok)">${ui.rangeDone}</p>`:''}</div>
+   <div class="note" style="margin:12px 0"><b>Rangos para hipertrofia</b>Básicos: <b>top set 6-8</b> · <b>back-off 8-12</b>. Aislamiento: <b>top set 8-12</b> · <b>back-off 10-15</b>. Se aplica a todas tus sesiones según el interruptor «Aislamiento» de cada ejercicio. Tus registros no se tocan. <button class="btn g w" style="margin-top:10px;${ui.rangeArm?'color:var(--bad)':''}" data-act="ranges">${ui.rangeArm?'¿Seguro? Toca otra vez para aplicarlo':'Ajustar rangos a las zonas'}</button>${ui.rangeDone?`<p style="margin:8px 0 0;color:var(--ok)">${ui.rangeDone}</p>`:''}</div>
    <div class="lbl">Nombre de la sesión</div><input class="tin" data-sname="${k}" value="${esc(se.name)}" placeholder="Sesión ${k+1}">
    <p style="font-size:13px;color:var(--mut)">Para cada ejercicio elige el tipo de cada serie y su rango de reps. Top set = la más pesada; back-off = más ligera con su propio rango; lineal = mismo peso que la 1.ª. Para quitar una serie, deja el tipo en «—».</p>
    ${se.ex.map((e,i)=>e.arch?'':`<div class="pe"><div class="r"><input data-pe="${i}.name" value="${esc(e.name)}" placeholder="Ejercicio" aria-label="Ejercicio"><select data-pe="${i}.muscle" aria-label="Músculo"><option value="">Músculo</option>${MUS.map(m=>`<option ${e.muscle===m?'selected':''}>${m}</option>`).join('')}</select><input data-pe="${i}.jump" inputmode="decimal" value="${esc(f(e.jump))}" placeholder="salto" aria-label="Salto kg"></div>
      <div style="display:flex;gap:6px;flex-wrap:wrap">${st.materials.map(([n,v])=>`<button class="chip sm" data-act="mat" data-i="${i}" data-v="${v}" aria-pressed="${e.jump===v}">${esc(n)} ${f(v)}</button>`).join('')}</div>
      ${e.plan.map((p,j)=>`<div class="slot"><select data-ps="${i}.${j}.type" aria-label="Tipo serie ${j+1}"><option value="">${j+1}.ª —</option>${TYPES.map(t=>`<option ${p&&p.type===t?'selected':''}>${t}</option>`).join('')}</select><input data-ps="${i}.${j}.min" inputmode="numeric" value="${esc(p?.min??'')}" placeholder="mín" aria-label="Reps mínimas"><input data-ps="${i}.${j}.max" inputmode="numeric" value="${esc(p?.max??'')}" placeholder="máx" aria-label="Reps máximas"></div>`).join('')}
      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" data-pe="${i}.uni" ${e.uni?'checked':''} style="width:20px;height:20px"> Unilateral (reps izquierda y derecha)</label>
+     <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" data-pe="${i}.iso" ${isIso(e)?'checked':''} style="width:20px;height:20px"> Aislamiento (más reps: top set 8-12 · back-off 10-15)</label>
      <div class="ops"><button data-act="swap" data-k="${k}" data-i="${i}">Cambiar</button><button data-act="mv" data-i="${i}" data-d="-1" aria-label="Subir">↑</button><button data-act="mv" data-i="${i}" data-d="1" aria-label="Bajar">↓</button><button class="x" data-act="del" data-i="${i}">${ui.delArm===k+'.'+i?'¿Seguro? Toca otra vez':'Quitar'}</button></div></div>`).join('')}
    ${se.ex.filter(e=>!e.arch).length<12?`<button class="btn g w" data-act="addex">+ Añadir ejercicio</button>`:''}
   </div></details>`;
@@ -726,7 +730,7 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Al acabar la semana','En Sensaciones responde las 3 preguntas de RP por músculo y el dolor por ejercicio.'],
 ['Domingo','El Informe te dice sigue / vigila / descarga, y músculo a músculo si sube, mantiene o baja 1 serie, y en qué ejercicio.'],
 ['Rendimiento de cada serie','Carga, reps y RIR se convierten en un 1RM estimado (Epley contando las reps en recámara; Zourdos y Helms, 2016). Así se compara más peso con menos reps contra mismo peso con más reps.'],
-['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: top set ~76-87 % del RM (4-8 reps a RIR 1-3) y back-off ~68-76 % (8-12 reps a RIR 1-2). Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
+['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: en básicos, top set 6-8 reps (~76-87 % RM) y back-off 8-12 (~68-76 %); en aislamiento, top set 8-12 (~70-80 %) y back-off 10-15 (~63-73 %), porque unos cruces o unas laterales a 6 reps no tienen sentido. Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
 ['RIR por semanas','Con el modo RP, en un bloque de 5 semanas el RIR va 3 → 2 → 2 → 1 → 0 y luego descarga. Con «RIR mínimo» en 1 nunca llegas al fallo. Cuando el RIR sube respecto a la semana anterior, el objetivo es mantener tu RM, no mejorarlo: es lo realista.'],
 ['Doble progresión','Con el mismo peso subes reps semana a semana hasta el tope de tu rango. Al llegar, la app sube el peso (los escalones de tu máquina que hagan falta) y te devuelve al mínimo de reps, sin perder rendimiento. Puedes cambiar a la regla de RP en Ajustes › Cómo progresas.'],
 ['¿Peso o reps?','Objetivo: ~1,5 % más de rendimiento por semana. Si tu escalón de peso es ≤ 5 % de la carga, sube peso; si es mayor (mancuernas, placas grandes), suma reps. Progresar por reps da resultados muy parecidos (Plotkin et al., PeerJ 2022).'],
@@ -808,7 +812,8 @@ document.addEventListener('click',e=>{
     case'erec':case'ework':{const ex=S.sessions[ui.k].ex[+d.i],key=a==='erec'?'rec':'work',c=curFor(ui.k)-1;ex[key][c]=ex[key][c]===d.v?null:d.v;touch('s'+ui.k);render();break}
     case'ranges':{if(!ui.rangeArm){ui.rangeArm=true;ui.rangeDone='';render();break}ui.rangeArm=false;let n=0;
       S.sessions.forEach((se,k)=>{let ch=false;for(const e of se.ex){if(!e.name||e.arch)continue;for(const p of e.plan){if(!p)continue;
-        if(p.type==='TOP SET'&&(p.min!==6||p.max!==8)){p.min=6;p.max=8;n++;ch=true}else if(p.type==='BACK-OFF'&&(p.min!==8||p.max!==12)){p.min=8;p.max=12;n++;ch=true}}}if(ch)touch('s'+k)});
+        const iso=isIso(e),rg=p.type==='TOP SET'?(iso?[8,12]:[6,8]):p.type==='BACK-OFF'?(iso?[10,15]:[8,12]):null;
+        if(rg&&(p.min!==rg[0]||p.max!==rg[1])){p.min=rg[0];p.max=rg[1];n++;ch=true}}}if(ch)touch('s'+k)});
       ui.rangeDone=`Hecho: ${n} series ajustadas.`;render();break}
     case'flag':{const k=ui.k,cur=curFor(k);S.sessions[k].meta[cur-1].flag=d.v||null;touch('s'+k);render();break}
     case'edit':openEdit(+d.k,+d.i,+d.m,+d.j);break;
@@ -858,7 +863,7 @@ function importText(t){try{const o=JSON.parse(t);if(!o||!o.docs)throw 0;applyDoc
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='impf'&&t.files[0]){t.files[0].text().then(importText);return}
   const se=S.sessions[ui.planK];
-  if(t.dataset.pe){const [i,fld]=t.dataset.pe.split('.');const ex=se.ex[+i];if(fld==='jump')ex.jump=pn(t.value);else if(fld==='uni')ex.uni=t.checked;else ex[fld]=t.value.trim();touch('s'+ui.planK);return}
+  if(t.dataset.pe){const [i,fld]=t.dataset.pe.split('.');const ex=se.ex[+i];if(fld==='jump')ex.jump=pn(t.value);else if(fld==='uni')ex.uni=t.checked;else if(fld==='iso')ex.iso=t.checked;else ex[fld]=t.value.trim();touch('s'+ui.planK);return}
   if(t.dataset.ps){const [i,j,fld]=t.dataset.ps.split('.');const ex=se.ex[+i];let p=ex.plan[+j];
     if(fld==='type'){if(!t.value){ex.plan[+j]=null}else{p=p||{type:'',min:null,max:null};p.type=t.value;ex.plan[+j]=p}}
     else{if(!p){p={type:'',min:null,max:null};ex.plan[+j]=p}p[fld]=pn(t.value)}touch('s'+ui.planK);return}
