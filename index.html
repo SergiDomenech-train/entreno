@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v17</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v18</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -262,6 +262,7 @@ function migrate(){const st=S.set;if(!st.prog)st.prog='DOBLE';if((st.v||1)<2){st
   if(c.ESTANCADO_3&&/3\+/.test(c.ESTANCADO_3[0]||''))c.ESTANCADO_3=['■ ESTANCADO 4+ SEM.','4 semanas o más sin mejorar peso, reps ni RIR: cambia la variante (otra máquina, agarre o ángulo) o el rango de reps. Si pasa en varios ejercicios a la vez, es fatiga: descarga.'];
   if(c.ESTANCADO_2&&/2 SEM/.test(c.ESTANCADO_2[0]||''))c.ESTANCADO_2=['■ SIN MEJORAR 2-3 SEM.','Revisa descanso entre series, técnica y sueño. Si llegas a 4 semanas sin mejorar, cambia la variante.'];st.v=2}
   if(st.v<4){if(!st.prog)st.prog='DOBLE';}
+  if(st.v<5){if(st.rirMin==null)st.rirMin=1;st.v=Math.max(st.v,5)}
   if(st.v<3){for(const m of st.materials||[])if(/placas/i.test(m[0])&&m[1]===7)m[1]=2.3;for(const se of S.sessions)for(const e of se.ex)if(e.jump===7)e.jump=2.3;st.v=Math.max(st.v,3);try{localStorage.setItem(LSK,JSON.stringify(allDocs()))}catch(e){}}}
 function docOf(id){if(id[0]==='s'&&id!=='set')return S.sessions[+id.slice(1)];return id==='feel'?S.feel:S.set}
 function applyDocs(docs){for(const id in docs){const v=docs[id];if(!v)continue;
@@ -284,7 +285,7 @@ const isNormal=m=>T().cal[m-1]!=='DESCARGA';
 function rirWeek(m){const c=T().cal;let blk=1;const b=[];for(let i=0;i<NM;i++){b.push(blk);if(c[i]==='DESCARGA')blk++}
   const bm=b[m-1];let J=0,K=0;for(let i=0;i<NM;i++)if(b[i]===bm&&c[i]!=='DESCARGA'){K++;if(i<m)J++}
   const auto=c[m-1]==='DESCARGA'?T().dlRir:T().mode==='AL FALLO'?0:K<=1?3:rnd(3*(K-J)/(K-1));
-  const man=T().rirManual[m-1];return {block:bm,J,K,auto,rir:isN(man)?man:auto,label:c[m-1]==='DESCARGA'?'DESCARGA':J+' de '+K}}
+  const auto2=c[m-1]==='DESCARGA'?auto:Math.max(N(T().rirMin),auto);const man=T().rirManual[m-1];return {block:bm,J,K,auto:auto2,rir:isN(man)?man:auto2,label:c[m-1]==='DESCARGA'?'DESCARGA':J+' de '+K}}
 const flagOf=(k,m)=>S.sessions[k].meta[m-1].flag||null;
 const counts=(k,m)=>isNormal(m)&&flagOf(k,m)!=='OTRO GIMNASIO';
 const repsOf=s=>isN(s[1])&&isN(s[2])?Math.min(s[1],s[2]):isN(s[2])?s[2]:isN(s[1])?s[1]:null;
@@ -340,7 +341,8 @@ function planEx(ex,cur,k){
     let M=0;for(let m=1;m<cur;m++)if(counts(k,m)&&perf(m,ex.log[m-1][j-1])!=null)M=m;
     const ls=M?ex.log[M-1][j-1]:null,Nl=M?ls[0]:null,O=M?repsOf(ls):null,Pr=M?rirOf(M,ls):null,P=N(Pr);
     const Q=H+(j>1&&type!=='TOP SET'?st.boRir:0);
-    const U=M&&N(Nl)>0?Nl*(1+(O+P)/30):null,V=U!=null?U*(1+st.target):null;
+    const lastRir=M&&isN(ls[3])?ls[3]:0,TG=Q>lastRir?0:st.target;
+    const U=M&&N(Nl)>0?Nl*(1+(O+P)/30):null,V=U!=null?U*(1+TG):null;
     const z1=isN(Z1)?Z1:9999;let W;
     if(j===1)W=N(Nl)>0?Nl:null;
     else if(type==='LINEAL')W=isN(Z1)?Z1:N(Nl)>0?Nl:null;
@@ -374,25 +376,25 @@ function planEx(ex,cur,k){
     let dpn=0,dn=0;
     if(Y==='BAJA'&&U!=null&&jump>0&&N(W)>0){let best=null;
       for(let n=1;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;
-        for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1;if(pc<-0.005)continue;const sc=Math.abs(pc-st.target);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}
+        for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1;if(pc<-0.005)continue;const sc=Math.abs(pc-TG);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}
       if(DP){for(let n=1;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;let ok=null;
         for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1;if(pc>=-0.005){ok={L,rr:kk,pc,n};break}}
-        if(ok&&ok.pc<=st.target+0.01){best=ok;break}}}
-      if(!best){for(let n=0;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1,sc=Math.abs(pc-st.target);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}}
+        if(ok&&ok.pc<=TG+0.01){best=ok;break}}}
+      if(!best){for(let n=0;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1,sc=Math.abs(pc-TG);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}}
       if(best){Z=best.L;AA=best.rr;dn=best.n;if(!dn)Y='REPS'}}
     if(DP&&(Y==='TOPE_SUBE'||Y==='TOPE_RIR')&&U!=null&&jump>0&&N(W)>0){const lim=type==='BACK-OFF'&&isN(Z1)?Z1:Infinity,cand=[];let pick=null;
-      for(let n=1;n<=8;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;const pc=L*(1+(S_+Q)/30)/U-1;cand.push({L,rr:S_,pc,n});if(pc<=st.target+0.0005)pick=cand[cand.length-1];else break}
-      if(!pick&&cand.length&&(O>T_||cand[0].pc<=st.target+0.05))pick=cand[0];
-      if(pick&&pick.pc<-0.02){const nx=cand[pick.n];if(nx&&nx.pc<=st.target+0.04)pick=nx}
+      for(let n=1;n<=8;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;const pc=L*(1+(S_+Q)/30)/U-1;cand.push({L,rr:S_,pc,n});if(pc<=TG+0.0005)pick=cand[cand.length-1];else break}
+      if(!pick&&cand.length&&(O>T_||cand[0].pc<=TG+0.05))pick=cand[0];
+      if(pick&&pick.pc<-0.02){const nx=cand[pick.n];if(nx&&nx.pc<=TG+0.04)pick=nx}
       if(pick){Y='TOPE_SUBE';Z=pick.L;AA=pick.rr;dpn=pick.n;
-        const a=[];const prv=cand[pick.n-2];if(prv){let bo=null;for(let kk=S_;kk<=T_;kk++){const pc=prv.L*(1+(kk+Q)/30)/U-1;if(pc>=st.target-0.0005){bo={L:prv.L,rr:kk,pc};break}}if(bo)a.push(bo)}
-        a.push(pick);const nx=cand[pick.n];if(nx&&nx.pc<=st.target+0.10)a.push(nx);if(a.length>1)alts=a}
+        const a=[];const prv=cand[pick.n-2];if(prv){let bo=null;for(let kk=S_;kk<=T_;kk++){const pc=prv.L*(1+(kk+Q)/30)/U-1;if(pc>=TG-0.0005){bo={L:prv.L,rr:kk,pc};break}}if(bo)a.push(bo)}
+        a.push(pick);const nx=cand[pick.n];if(nx&&nx.pc<=TG+0.10)a.push(nx);if(a.length>1)alts=a}
       else{Y='TOPE_RIR';Z=W;AA=T_}}
     else if((Y==='TOPE_SUBE'||Y==='TOPE_RIR')&&V!=null&&jump>0&&N(W)>0){const lim=type==='BACK-OFF'&&isN(Z1)?Z1:Infinity,opts=[],all=[];
       for(let n=1;n<=3;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;let bo=null;
-        for(let k=S_;k<=T_;k++){const pc=L*(1+(k+Q)/30)/U-1;if(pc<0)continue;if(!bo||Math.abs(pc-st.target)<Math.abs(bo.pc-st.target))bo={L,rr:k,pc}}
-        if(bo){all.push(bo);if(bo.pc<=st.target+0.10)opts.push(bo)}}
-      const good=opts.filter(o=>o.pc>=st.target-0.0005).sort((x,y)=>x.pc-y.pc);if(good.length){Y='TOPE_SUBE';Z=good[0].L;AA=good[0].rr}
+        for(let k=S_;k<=T_;k++){const pc=L*(1+(k+Q)/30)/U-1;if(pc<0)continue;if(!bo||Math.abs(pc-TG)<Math.abs(bo.pc-TG))bo={L,rr:k,pc}}
+        if(bo){all.push(bo);if(bo.pc<=TG+0.10)opts.push(bo)}}
+      const good=opts.filter(o=>o.pc>=TG-0.0005).sort((x,y)=>x.pc-y.pc);if(good.length){Y='TOPE_SUBE';Z=good[0].L;AA=good[0].rr}
       else if(Y==='TOPE_RIR'&&all.length&&W*(1+(T_+Math.min(4,Math.max(Q,P)+1))/30)<U*0.995){Y='TOPE_SUBE';Z=all[0].L;AA=all[0].rr}
       if(opts.length>1)alts=opts}
     if(j===1)Z1=Z;
@@ -417,7 +419,7 @@ function planEx(ex,cur,k){
       case'NUEVA':why=`Serie nueva: empieza con ${f(Z)} kg × ${S_}-${T_} reps y apunta cómo sale.`;break;
       case'QUITAR':why='Descarga: esta serie hoy no se hace.';break;
       case'SIN':why=`Primera vez: elige un peso con el que hagas ${S_}-${T_} reps.`;break}
-    Object.assign(r,{Rr:M?ls[3]:null,alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
+    Object.assign(r,{TG,Rr:M?ls[3]:null,alts,RM:U,pct,sugPct,M,Nl,O,Pr,Y,Z:show?Z:null,AA:show?AA:null,rirTxt,why,off:Y==='QUITAR'})
   }
   const coach=coachOf(es.st);
   const label=CF===0?'PRIMERA VEZ':(coach[0]||'');
@@ -489,7 +491,7 @@ const sName=k=>S.sessions[k].name||'Sesión '+(k+1);
 const DEF_COACH={TECNICA:['◆ NUEVA REFERENCIA (TÉCNICA)','Bajaste peso para mejorar la técnica: no cuenta como retroceso. Desde aquí se mide tu progreso las próximas semanas.']};
 const coachOf=st=>(T().coach[st]&&T().coach[st][0])?T().coach[st]:(DEF_COACH[st]||[]);
 /* expose for tests */
-window.__eng={planEx,weekVerdict,muscleReport,exStatus,autoMicro,lastNormal,get S(){return S}};
+window.__eng={rirWeek,planEx,weekVerdict,muscleReport,exStatus,autoMicro,lastNormal,get S(){return S}};
 
 /* ============ UI ============ */
 const ICON={
@@ -581,8 +583,10 @@ function vHoy(){
   return h}
 const trend=(m,a,b)=>{const x=perf(m,a),y=b?perf(m-1,b):null;return x==null||y==null?'var(--mut)':x>y*1.005?'var(--ok)':x<y*0.995?'var(--bad)':'var(--mut)'};
 const shortQ=t=>t.replace(/CARGA/g,' kg').replace(/REPS/g,' reps').replace(' & ',' · ');
+const ZONES={'TOP SET':[72,88],'BACK-OFF':[65,80],'LINEAL':[65,85],'INDEPENDIENTE':[65,85]};
+function zoneTag(type,pc){const z=ZONES[type]||[60,85];return pc<z[0]?`<span style="color:var(--warn)">⚠ ligero para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:pc>z[1]?`<span style="color:var(--warn)">⚠ pesado para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:`<span style="color:var(--ok)">✓ zona ${type==='TOP SET'?'top set':type==='BACK-OFF'?'back-off':'hipertrofia'}</span>`}
 function rmHTML(r,s,cur){if(!r||!r.RM)return'';const p=perf(cur,s);
-  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b>`:'');
+  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100)}`:'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
   if(p!=null){const d=p/r.RM-1;t+=`<br>Hoy: RM <b>${f(rnd(p,1))} kg</b> <span style="color:${d>0.005?'var(--ok)':d<-0.005?'var(--bad)':'var(--mut)'}">(${d>0?'+':''}${f(rnd(d*100,1))}%)</span>${N(s[0])>0?` · al ${rnd(s[0]/p*100)}%`:''}`}
   return t}
 function cmpHTML(m,s,prev,tech){const t=califCell(m,s,prev);if(!t)return'';if(tech)return `<span style="color:var(--blue)">Técnica · nueva referencia (vs MICRO ${m2(m-1)}: ${esc(shortQ(t))})</span>`;return `<span style="color:${trend(m,s,prev)}">vs MICRO ${m2(m-1)}: ${esc(shortQ(t))}</span>`}
@@ -681,6 +685,7 @@ function vAju(){const st=T();const k=ui.planK,se=S.sessions[k];
   h+=`<details class="acc"><summary>Cómo progresas</summary><div class="in">
    <div class="st"><div><b style="font-size:14px">Modelo de progresión</b><p>Doble progresión: mismo peso sumando reps hasta el tope del rango; entonces sube peso y vuelve al mínimo. RP: si el escalón de peso es pequeño, sube peso aunque no estés en el tope.</p></div><select data-set="prog"><option value="DOBLE" ${st.prog!=='RP'?'selected':''}>Doble progresión</option><option value="RP" ${st.prog==='RP'?'selected':''}>RP</option></select></div>
    <div class="st"><div><b style="font-size:14px">Modo de esfuerzo</b><p>Al fallo = todas las semanas al fallo en el top set. RP = el RIR baja 3→2→1→0 a lo largo del bloque.</p></div><select data-set="mode"><option ${st.mode==='AL FALLO'?'selected':''}>AL FALLO</option><option ${st.mode!=='AL FALLO'?'selected':''}>RP (RIR 3→0)</option></select></div>
+   ${num('rirMin','RIR mínimo en semanas normales','Con RP el RIR baja 3→2→2→1→0. Pon 1 para no llegar nunca al fallo (si el fallo te da molestias).')}
    ${num('boRir','RIR extra en back-off','Back-off = RIR del top set + esto. 0 = también al fallo.')}
    ${num('maxJump','Subida máx. de carga/semana (%)','Se sube peso si el siguiente escalón es pequeño; si es grande, se suma 1 rep.',1)}
    ${num('target','Mejora semanal buscada (%)','Rendimiento estimado (Epley con RIR).',1)}
@@ -720,6 +725,8 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Al acabar la semana','En Sensaciones responde las 3 preguntas de RP por músculo y el dolor por ejercicio.'],
 ['Domingo','El Informe te dice sigue / vigila / descarga, y músculo a músculo si sube, mantiene o baja 1 serie, y en qué ejercicio.'],
 ['Rendimiento de cada serie','Carga, reps y RIR se convierten en un 1RM estimado (Epley contando las reps en recámara; Zourdos y Helms, 2016). Así se compara más peso con menos reps contra mismo peso con más reps.'],
+['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: top set ~72-88 % del RM (5-10 reps a RIR 1-3) y back-off ~65-80 % (8-12 reps). Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
+['RIR por semanas','Con el modo RP, en un bloque de 5 semanas el RIR va 3 → 2 → 2 → 1 → 0 y luego descarga. Con «RIR mínimo» en 1 nunca llegas al fallo. Cuando el RIR sube respecto a la semana anterior, el objetivo es mantener tu RM, no mejorarlo: es lo realista.'],
 ['Doble progresión','Con el mismo peso subes reps semana a semana hasta el tope de tu rango. Al llegar, la app sube el peso (los escalones de tu máquina que hagan falta) y te devuelve al mínimo de reps, sin perder rendimiento. Puedes cambiar a la regla de RP en Ajustes › Cómo progresas.'],
 ['¿Peso o reps?','Objetivo: ~1,5 % más de rendimiento por semana. Si tu escalón de peso es ≤ 5 % de la carga, sube peso; si es mayor (mancuernas, placas grandes), suma reps. Progresar por reps da resultados muy parecidos (Plotkin et al., PeerJ 2022).'],
 ['Techo del rango','Ninguna serie pasa del máximo de su rango. Al llegar: subir peso y volver abajo, o mantener peso con 1 más en recámara.'],
