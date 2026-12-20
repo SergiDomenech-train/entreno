@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v16</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v17</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -360,7 +360,7 @@ function planEx(ex,cur,k){
     else if(j>1&&type==='LINEAL')Y='RECTA';
     else if(X>T_)Y=(jump>0&&AT&&(DP||N(AC)>=S_||Math.max(Q,P)>=3))?'TOPE_SUBE':'TOPE_RIR';
     else if(!DP&&jump>0&&N(AQ)<=st.maxJump&&AT&&N(AC)>=S_&&N(AC)<=T_)Y='SUBE';
-    else if(jump>0&&X<S_-1&&ADr!=null)Y='BAJA';
+    else if(jump>0&&X<(DP?S_:S_-1)&&ADr!=null)Y='BAJA';
     else Y='REPS';
     const AO=U!=null?(jump>0?Math.max(jump,Nl-Math.max(1,rup((Nl-U/(1+(O+st.dlRir)/30))/jump-0.15))*jump):Nl):W;
     let Z=null;
@@ -371,7 +371,15 @@ function planEx(ex,cur,k){
     else if(Y==='REPS'||Y==='RECTA')AA=Math.max(1,Math.min(T_,X));else if(Y==='BAJA')AA=Math.min(T_,Math.max(S_,ADr));
     else if(Y==='DESCARGA')AA=isN(O)?(jump>0?Math.min(O,T_):Math.max(1,O-st.dlRir)):S_;else if(Y==='NUEVA')AA=S_;
     let alts=null;
-    let dpn=0;
+    let dpn=0,dn=0;
+    if(Y==='BAJA'&&U!=null&&jump>0&&N(W)>0){let best=null;
+      for(let n=1;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;
+        for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1;if(pc<-0.005)continue;const sc=Math.abs(pc-st.target);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}
+      if(DP){for(let n=1;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;let ok=null;
+        for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1;if(pc>=-0.005){ok={L,rr:kk,pc,n};break}}
+        if(ok&&ok.pc<=st.target+0.01){best=ok;break}}}
+      if(!best){for(let n=0;n<=6;n++){const L=rnd(W-n*jump,2);if(L<=0)break;for(let kk=S_;kk<=T_;kk++){const pc=L*(1+(kk+Q)/30)/U-1,sc=Math.abs(pc-st.target);if(!best||sc<best.sc-1e-9)best={L,rr:kk,pc,sc,n}}}}
+      if(best){Z=best.L;AA=best.rr;dn=best.n;if(!dn)Y='REPS'}}
     if(DP&&(Y==='TOPE_SUBE'||Y==='TOPE_RIR')&&U!=null&&jump>0&&N(W)>0){const lim=type==='BACK-OFF'&&isN(Z1)?Z1:Infinity,cand=[];let pick=null;
       for(let n=1;n<=8;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;const pc=L*(1+(S_+Q)/30)/U-1;cand.push({L,rr:S_,pc,n});if(pc<=st.target+0.0005)pick=cand[cand.length-1];else break}
       if(!pick&&cand.length&&(O>T_||cand[0].pc<=st.target+0.05))pick=cand[0];
@@ -404,7 +412,7 @@ function planEx(ex,cur,k){
       case'SUBE':why=`▲ Salto pequeño (+${f(rnd(AQ*100,1))}%): sube a ${f(Z)} kg × ${AA} (rango ${S_}-${T_}), como hace RP.`;break;
       case'REPS':why=(j>1&&type==='BACK-OFF'&&N(W)!==N(Nl)?`Back-off a ${f(W)} kg (por debajo del top set): ${AA} reps.`:`► Mismo peso, ${AA} reps${AA>O?` (+${AA-O})`:''}, sin pasar de ${T_}.`)+(alt&&keeps(Math.min(O,T_))?` O bien: ${f(W)} kg × ${Math.min(O,T_)} dejando ${mx} en recámara.`:'');break;
       case'RECTA':why=`= Mismo peso que la 1.ª serie (${f(Z)} kg): ${AA} reps (rango ${S_}-${T_}).`+(N(Z)>N(Nl)?' Ha subido el peso de la 1.ª serie, así que es normal hacer menos reps.':'');break;
-      case'BAJA':why=`▼ Baja a ${f(Z)} kg × ${AA}: con ${f(W)} kg no llegarías al mínimo de ${S_} reps.`;break;
+      case'BAJA':why=`▼ Baja a ${f(Z)} kg × ${AA}`+(dn>1?` (${dn} escalones)`:'')+`: con ${f(W)} kg no llegarías a ${S_} reps dejando ${Q} en recámara. `+((Z*(1+(AA+Q)/30)/U-1)>=0.005?`Así mejoras ~${f(rnd((Z*(1+(AA+Q)/30)/U-1)*100,1))}%.`:'Así mantienes tu RM: dejar más en recámara ya es el cambio de esta semana.');break;
       case'DESCARGA':why=(pct?`↓ Descarga al ${pct}% de tu RM (${f(rnd(U,1))} kg): ${f(Z)} kg × ${AA}`:`↓ Descarga sugerida: ${f(Z)} kg × ${AA}`+(sugPct?` (≈${rnd(sugPct*100)}% de tu RM de ${f(rnd(U,1))} kg)`:''))+(AP!=null?` → te quedas a ~${AP} reps del fallo.`:'.');break;
       case'NUEVA':why=`Serie nueva: empieza con ${f(Z)} kg × ${S_}-${T_} reps y apunta cómo sale.`;break;
       case'QUITAR':why='Descarga: esta serie hoy no se hace.';break;
