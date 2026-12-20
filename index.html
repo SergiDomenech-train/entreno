@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v18</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v19</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -583,7 +583,7 @@ function vHoy(){
   return h}
 const trend=(m,a,b)=>{const x=perf(m,a),y=b?perf(m-1,b):null;return x==null||y==null?'var(--mut)':x>y*1.005?'var(--ok)':x<y*0.995?'var(--bad)':'var(--mut)'};
 const shortQ=t=>t.replace(/CARGA/g,' kg').replace(/REPS/g,' reps').replace(' & ',' · ');
-const ZONES={'TOP SET':[72,88],'BACK-OFF':[65,80],'LINEAL':[65,85],'INDEPENDIENTE':[65,85]};
+const ZONES={'TOP SET':[76,87],'BACK-OFF':[68,76],'LINEAL':[68,85],'INDEPENDIENTE':[68,85]};
 function zoneTag(type,pc){const z=ZONES[type]||[60,85];return pc<z[0]?`<span style="color:var(--warn)">⚠ ligero para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:pc>z[1]?`<span style="color:var(--warn)">⚠ pesado para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:`<span style="color:var(--ok)">✓ zona ${type==='TOP SET'?'top set':type==='BACK-OFF'?'back-off':'hipertrofia'}</span>`}
 function rmHTML(r,s,cur){if(!r||!r.RM)return'';const p=perf(cur,s);
   let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100)}`:'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
@@ -725,7 +725,7 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Al acabar la semana','En Sensaciones responde las 3 preguntas de RP por músculo y el dolor por ejercicio.'],
 ['Domingo','El Informe te dice sigue / vigila / descarga, y músculo a músculo si sube, mantiene o baja 1 serie, y en qué ejercicio.'],
 ['Rendimiento de cada serie','Carga, reps y RIR se convierten en un 1RM estimado (Epley contando las reps en recámara; Zourdos y Helms, 2016). Así se compara más peso con menos reps contra mismo peso con más reps.'],
-['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: top set ~72-88 % del RM (5-10 reps a RIR 1-3) y back-off ~65-80 % (8-12 reps). Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
+['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: top set ~76-87 % del RM (4-8 reps a RIR 1-3) y back-off ~68-76 % (8-12 reps a RIR 1-2). Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
 ['RIR por semanas','Con el modo RP, en un bloque de 5 semanas el RIR va 3 → 2 → 2 → 1 → 0 y luego descarga. Con «RIR mínimo» en 1 nunca llegas al fallo. Cuando el RIR sube respecto a la semana anterior, el objetivo es mantener tu RM, no mejorarlo: es lo realista.'],
 ['Doble progresión','Con el mismo peso subes reps semana a semana hasta el tope de tu rango. Al llegar, la app sube el peso (los escalones de tu máquina que hagan falta) y te devuelve al mínimo de reps, sin perder rendimiento. Puedes cambiar a la regla de RP en Ajustes › Cómo progresas.'],
 ['¿Peso o reps?','Objetivo: ~1,5 % más de rendimiento por semana. Si tu escalón de peso es ≤ 5 % de la carga, sube peso; si es mayor (mancuernas, placas grandes), suma reps. Progresar por reps da resultados muy parecidos (Plotkin et al., PeerJ 2022).'],
