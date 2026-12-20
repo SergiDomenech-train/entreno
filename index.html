@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v19</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v20</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -665,6 +665,7 @@ function vAju(){const st=T();const k=ui.planK,se=S.sessions[k];
   let h=`<div class="hero"><h1>Ajustes</h1></div>`;
   h+=`<details class="acc" open><summary>Plan · tus series</summary><div class="in">
    <div class="chips scroll">${S.sessions.map((s,i)=>`<button class="chip sm" data-act="plk" data-k="${i}" aria-pressed="${i===k}">${esc(s.name||'Sesión '+(i+1))}</button>`).join('')}</div>
+   <div class="note" style="margin:12px 0"><b>Rangos para hipertrofia</b>Pone en todas tus sesiones las <b>top sets en 6-8 reps</b> (~76-83 % RM) y las <b>back-offs en 8-12</b> (~68-76 %). Tus registros no se tocan. <button class="btn g w" style="margin-top:10px;${ui.rangeArm?'color:var(--bad)':''}" data-act="ranges">${ui.rangeArm?'¿Seguro? Toca otra vez para aplicarlo':'Ajustar rangos a las zonas'}</button>${ui.rangeDone?`<p style="margin:8px 0 0;color:var(--ok)">${ui.rangeDone}</p>`:''}</div>
    <div class="lbl">Nombre de la sesión</div><input class="tin" data-sname="${k}" value="${esc(se.name)}" placeholder="Sesión ${k+1}">
    <p style="font-size:13px;color:var(--mut)">Para cada ejercicio elige el tipo de cada serie y su rango de reps. Top set = la más pesada; back-off = más ligera con su propio rango; lineal = mismo peso que la 1.ª. Para quitar una serie, deja el tipo en «—».</p>
    ${se.ex.map((e,i)=>e.arch?'':`<div class="pe"><div class="r"><input data-pe="${i}.name" value="${esc(e.name)}" placeholder="Ejercicio" aria-label="Ejercicio"><select data-pe="${i}.muscle" aria-label="Músculo"><option value="">Músculo</option>${MUS.map(m=>`<option ${e.muscle===m?'selected':''}>${m}</option>`).join('')}</select><input data-pe="${i}.jump" inputmode="decimal" value="${esc(f(e.jump))}" placeholder="salto" aria-label="Salto kg"></div>
@@ -805,6 +806,10 @@ document.addEventListener('click',e=>{
     case'sp':{const ex=S.sessions[ui.k].ex[+d.i],a=ex.spain[curFor(ui.k)-1];a[+d.j-1]=a[+d.j-1]===+d.v?null:+d.v;touch('s'+ui.k);render();break}
     case'spu':{const ex=S.sessions[ui.k].ex[+d.i],a=ex.spump[curFor(ui.k)-1];a[+d.j-1]=a[+d.j-1]===d.v?null:d.v;touch('s'+ui.k);render();break}
     case'erec':case'ework':{const ex=S.sessions[ui.k].ex[+d.i],key=a==='erec'?'rec':'work',c=curFor(ui.k)-1;ex[key][c]=ex[key][c]===d.v?null:d.v;touch('s'+ui.k);render();break}
+    case'ranges':{if(!ui.rangeArm){ui.rangeArm=true;ui.rangeDone='';render();break}ui.rangeArm=false;let n=0;
+      S.sessions.forEach((se,k)=>{let ch=false;for(const e of se.ex){if(!e.name||e.arch)continue;for(const p of e.plan){if(!p)continue;
+        if(p.type==='TOP SET'&&(p.min!==6||p.max!==8)){p.min=6;p.max=8;n++;ch=true}else if(p.type==='BACK-OFF'&&(p.min!==8||p.max!==12)){p.min=8;p.max=12;n++;ch=true}}}if(ch)touch('s'+k)});
+      ui.rangeDone=`Hecho: ${n} series ajustadas.`;render();break}
     case'flag':{const k=ui.k,cur=curFor(k);S.sessions[k].meta[cur-1].flag=d.v||null;touch('s'+k);render();break}
     case'edit':openEdit(+d.k,+d.i,+d.m,+d.j);break;
     case'swap':openSwap(+d.k,+d.i);break;
