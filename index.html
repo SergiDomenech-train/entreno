@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v21</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v22</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -532,6 +532,8 @@ function vHoy(){
    h+=!mt.start?`<button class="btn w" style="margin:0 0 14px;height:56px;font-size:17px" data-act="sstart">▶ Empezar sesión</button>`:
      !mt.end?`<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>En curso · <span id="sclock" data-s="${mt.start}">0:00</span></b>Empezaste a las ${hm(mt.start)}</div><button class="btn" data-act="send">■ Terminar</button></div>`:
      `<div class="note ok"><b>Sesión terminada · ${mt.dur??Math.round((mt.end-mt.start)/60000)} min</b>De ${hm(mt.start)} a ${hm(mt.end)}. <button class="link" data-act="sresume">Reanudar</button></div>`}
+  {let ld=0;for(let m=1;m<cur;m++)if(sessCount(k,m)>0)ld=m;let gap=false;for(let m=ld+1;m<cur;m++)if(isNormal(m)&&flagOf(k,m)!=='NO TOCABA')gap=true;
+   if(ld&&gap)h+=`<div class="note warn"><b>Estás mirando un micro adelantado</b>Estas propuestas salen de tu última sesión apuntada (MICRO ${m2(ld)}) con el RIR de esta semana. Cuando apuntes los micros de en medio, se recalculan.</div>`}
   const fl=se.meta[cur-1].flag;
   if(fl==='NO TOCABA')return h+`<div class="note"><b>Esta semana no tocaba ${esc(sName(k))}</b>No cuenta como sesión perdida. La próxima vez seguirás desde tu última sesión normal. <button class="link" data-act="flag" data-v="">Deshacer</button></div>`;
   if(fl==='OTRO GIMNASIO')h+=`<div class="note dl"><b>Entrenas en otro gimnasio</b>Apunta igual: se guarda, pero no cuenta para tu progresión ni para el informe. La próxima vez se compara con tu última sesión normal.</div>`;
