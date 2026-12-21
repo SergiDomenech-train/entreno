@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v22</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v23</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -591,7 +591,7 @@ const ISO_RE=/cruce|contractora|lateral|\blats?\b|p[aá]jaro|curl|extensi[oó]n|
 const isIso=e=>e.iso!=null?!!e.iso:ISO_RE.test(e.name||'');
 function zoneTag(type,pc,iso){const z=(iso?ZONES_ISO:ZONES)[type]||[63,85];return pc<z[0]?`<span style="color:var(--warn)">⚠ ligero para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:pc>z[1]?`<span style="color:var(--warn)">⚠ pesado para ${type==='TOP SET'?'una top set':type==='BACK-OFF'?'una back-off':'hipertrofia'} (${z[0]}-${z[1]} %)</span>`:`<span style="color:var(--ok)">✓ zona ${type==='TOP SET'?'top set':type==='BACK-OFF'?'back-off':'hipertrofia'}</span>`}
 function rmHTML(r,s,cur){if(!r||!r.RM)return'';const p=perf(cur,s);
-  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100,r.iso)}`:'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
+  let t=`RM aprox. <b>${f(rnd(r.RM,1))} kg</b>`+(N(r.Z)>0?` · hoy trabajas al <b>${rnd(r.Z/r.RM*100)}%</b> ${zoneTag(r.type,r.Z/r.RM*100,r.iso)}`:'')+(N(r.Z)>0&&isN(r.AA)?(()=>{const q=r.rirTxt==='FALLO'?0:+r.rirTxt;if(!isFinite(q))return'';const mk=Math.max(1,Math.ceil(fx(30*(r.RM*0.995/r.Z-1)-q)));return mk<r.AA?`<br>Objetivo <b>${r.AA} reps</b> · mínimo <b>${mk}</b> para mantener tu RM`:''})():'')+(r.TG===0&&r.Y!=='NUEVA'?'<br>Esta semana dejas más en recámara que la anterior: el objetivo es mantener tu RM, no subirlo.':'');
   if(p!=null){const d=p/r.RM-1;t+=`<br>Hoy: RM <b>${f(rnd(p,1))} kg</b> <span style="color:${d>0.005?'var(--ok)':d<-0.005?'var(--bad)':'var(--mut)'}">(${d>0?'+':''}${f(rnd(d*100,1))}%)</span>${N(s[0])>0?` · al ${rnd(s[0]/p*100)}%`:''}`}
   return t}
 function cmpHTML(m,s,prev,tech){const t=califCell(m,s,prev);if(!t)return'';if(tech)return `<span style="color:var(--blue)">Técnica · nueva referencia (vs MICRO ${m2(m-1)}: ${esc(shortQ(t))})</span>`;return `<span style="color:${trend(m,s,prev)}">vs MICRO ${m2(m-1)}: ${esc(shortQ(t))}</span>`}
