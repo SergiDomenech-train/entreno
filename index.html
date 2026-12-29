@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v25</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v26</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -399,7 +399,8 @@ function planEx(ex,cur,k){
       for(let n=1;n<=8;n++){const L=rnd(W+n*jump,2);if(L>=lim)break;const pc=L*(1+(S_+Q)/30)/U-1;cand.push({L,rr:S_,pc,n});if(pc<=TG+0.0005)pick=cand[cand.length-1];else break}
       if(!pick&&cand.length&&(O>T_||cand[0].pc<=TG+0.05))pick=cand[0];
       if(pick&&pick.pc<-0.02){const nx=cand[pick.n];if(nx&&nx.pc<=TG+0.04)pick=nx}
-      if(pick){Y='TOPE_SUBE';Z=pick.L;AA=pick.rr;dpn=pick.n;
+      if(!pick&&cand.length&&Q<P)pick=cand[0];
+      if(pick){for(let kk=S_;kk<=T_;kk++){const pc=pick.L*(1+(kk+Q)/30)/U-1;if(pc>=-0.01){pick={...pick,rr:kk,pc};break}}Y='TOPE_SUBE';Z=pick.L;AA=pick.rr;dpn=pick.n;
         const a=[];const prv=cand[pick.n-2];if(prv){let bo=null;for(let kk=S_;kk<=T_;kk++){const pc=prv.L*(1+(kk+Q)/30)/U-1;if(pc>=TG-0.0005){bo={L:prv.L,rr:kk,pc};break}}if(bo)a.push(bo)}
         a.push(pick);const nx=cand[pick.n];if(nx&&nx.pc<=TG+0.10)a.push(nx);if(a.length>1)alts=a}
       else{Y='TOPE_RIR';Z=W;AA=T_}}
@@ -408,14 +409,14 @@ function planEx(ex,cur,k){
         for(let k=S_;k<=T_;k++){const pc=L*(1+(k+Q)/30)/U-1;if(pc<0)continue;if(!bo||Math.abs(pc-TG)<Math.abs(bo.pc-TG))bo={L,rr:k,pc}}
         if(bo){all.push(bo);if(bo.pc<=TG+0.10)opts.push(bo)}}
       const good=opts.filter(o=>o.pc>=TG-0.0005).sort((x,y)=>x.pc-y.pc);if(good.length){Y='TOPE_SUBE';Z=good[0].L;AA=good[0].rr}
-      else if(Y==='TOPE_RIR'&&all.length&&W*(1+(T_+Math.min(4,Math.max(Q,P)+1))/30)<U*0.995){Y='TOPE_SUBE';Z=all[0].L;AA=all[0].rr}
+      else if(Y==='TOPE_RIR'&&all.length&&(Q<P||W*(1+(T_+Math.min(4,Math.max(Q,P)+1))/30)<U*0.995)){Y='TOPE_SUBE';Z=all[0].L;AA=all[0].rr}
       if(opts.length>1)alts=opts}
     if(j===1)Z1=Z;
     let pct=null,sugPct=null;
     if(Y==='DESCARGA'&&U!=null){if(N(Z)>0)sugPct=Z/U;const ch=ex.dlp?ex.dlp[cur-1][j-1]:null;
       if(isN(ch)){pct=ch;Z=roundLoad(ch/100*U,Nl,jump);AA=Math.max(1,Math.min(isN(O)?O:T_,Math.floor(fx(30*(U/Z-1)-st.dlRir))))}}
     const AP=Y==='DESCARGA'&&U!=null&&N(Z)>0?rnd(30*(U/Z-1)-AA):null;
-    const AR=Y==='TOPE_RIR'?Math.min(4,Math.max(Q,P)+1):Q;
+    const AR=Y==='TOPE_RIR'?Math.min(isIso(ex)&&!deload?N(st.isoMax??2):4,Math.max(Q,P)+1):Q;
     const show=!(Y==='QUITAR'||Y==='SIN');
     const rirTxt=!show?'':Y==='DESCARGA'?'~'+(AP??''):AR===0?'FALLO':String(AR);
     const mx=Math.max(Q,P)+1,alt=has&&TG>0&&Math.max(Q,P)<3,keeps=k=>N(W)>0&&U!=null&&W*(1+(k+mx)/30)>=U*0.995;
