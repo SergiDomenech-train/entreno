@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v24</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v25</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -272,6 +272,7 @@ if(!st.prog)st.prog='DOBLE';if((st.v||1)<2){st.rest=60;const c=st.coach||(st.coa
   if(c.ESTANCADO_2&&/2 SEM/.test(c.ESTANCADO_2[0]||''))c.ESTANCADO_2=['■ SIN MEJORAR 2-3 SEM.','Revisa descanso entre series, técnica y sueño. Si llegas a 4 semanas sin mejorar, cambia la variante.'];st.v=2}
   if(st.v<4){if(!st.prog)st.prog='DOBLE';}
   if(st.v<5){if(st.rirMin==null)st.rirMin=1;st.v=Math.max(st.v,5)}
+  if(st.v<6){if(st.isoShift==null)st.isoShift=1;if(st.isoMax==null)st.isoMax=2;if(st.isoMin==null)st.isoMin=0;st.v=6}
   if(st.v<3){for(const m of st.materials||[])if(/placas/i.test(m[0])&&m[1]===7)m[1]=2.3;for(const se of S.sessions)for(const e of se.ex)if(e.jump===7)e.jump=2.3;st.v=Math.max(st.v,3);try{localStorage.setItem(LSK,JSON.stringify(allDocs()))}catch(e){}}}
 function docOf(id){if(id==='arch')return S.arch;if(id[0]==='s'&&id!=='set')return S.sessions[+id.slice(1)];return id==='feel'?S.feel:S.set}
 function applyDocs(docs){for(const id in docs){const v=docs[id];if(!v)continue;
@@ -350,7 +351,7 @@ function planEx(ex,cur,k){
     let M=0;for(let m=1;m<cur;m++)if(counts(k,m)&&perf(m,ex.log[m-1][j-1])!=null)M=m;
     let bl=null;if(!M&&ex.base&&ex.base.sets){const bs=ex.base.sets[j-1]||ex.base.sets[0];if(bs&&N(bs[0])>0&&isN(repsOf(bs)))bl=bs}
     const ls=M?ex.log[M-1][j-1]:bl,has=!!ls,Nl=has?ls[0]:null,O=has?repsOf(ls):null,Pr=M?rirOf(M,ls):bl?(isN(bl[3])?bl[3]:0):null,P=N(Pr);
-    const Q=H+(j>1&&type!=='TOP SET'?st.boRir:0);
+    const HX=!deload&&isIso(ex)?isoRir(H):H,Q=HX+(j>1&&type!=='TOP SET'?st.boRir:0);
     const lastRir=has&&isN(ls[3])?ls[3]:0,TG=Q>lastRir?0:st.target;
     const U=has&&N(Nl)>0?Nl*(1+(O+P)/30):null,V=U!=null?U*(1+TG):null;
     const z1=isN(Z1)?Z1:9999;let W;
@@ -382,6 +383,8 @@ function planEx(ex,cur,k){
     if(Y==='TOPE_SUBE')AA=Math.min(T_,Math.max(S_,N(AC)));else if(Y==='SUBE')AA=Math.min(T_,N(AC));else if(Y==='TOPE_RIR')AA=T_;
     else if(Y==='REPS'||Y==='RECTA')AA=Math.max(1,Math.min(T_,X));else if(Y==='BAJA')AA=Math.min(T_,Math.max(S_,ADr));
     else if(Y==='DESCARGA')AA=isN(O)?(jump>0?Math.min(O,T_):Math.max(1,O-st.dlRir)):S_;else if(Y==='NUEVA')AA=S_;
+    if(Y==='DESCARGA'&&U!=null&&N(Z)>0&&N(Nl)>0&&jump>0&&!(ex.dlp&&isN(ex.dlp[cur-1][j-1]))){const r0=30*(U/Z-1)-AA;if(r0>st.dlRir+2){const a2=Math.floor(fx(30*(U/Nl-1)-st.dlRir));if(a2>=3&&a2<AA+4){Z=Nl;AA=a2}}}
+    if(Y==='DESCARGA'&&U!=null&&N(Z)>0&&!(ex.dlp&&isN(ex.dlp[cur-1][j-1]))){const cap=Math.floor(fx(30*(U/Z-1)-st.dlRir));if(cap>=1){if(AA>cap)AA=cap}else{Z=roundLoad(U/(1+(AA+st.dlRir)/30),Nl,jump)}}
     let alts=null;
     let dpn=0,dn=0;
     if(Y==='BAJA'&&U!=null&&jump>0&&N(W)>0){let best=null;
@@ -437,6 +440,7 @@ function planEx(ex,cur,k){
   return {rows,es,jump,label,leve,ref}
 }
 
+const isoRir=h=>Math.min(N(T().isoMax??2),Math.max(N(T().isoMin??0),h-N(T().isoShift??1)));
 const roundLoad=(t,Nl,jump)=>jump>0&&N(Nl)>0?Math.max(jump,Nl-Math.round(fx((Nl-t)/jump))*jump):rnd(t*2)/2;
 function weekVerdict(R){
   const st=T();const exs=[];S.sessions.forEach((s,k)=>s.ex.forEach((e,i)=>{if(e.name&&!(e.arch&&R>=e.arch))exs.push({e,k,i,s:exStatus(e,R,k)})}));
@@ -619,8 +623,8 @@ function vHoy(){
   if(fl==='OTRO GIMNASIO')h+=`<div class="note dl"><b>Entrenas en otro gimnasio</b>Apunta igual: se guarda, pero no cuenta para tu progresión ni para el informe. La próxima vez se compara con tu última sesión normal.</div>`;
   {const d=lastBk(),days=d?Math.floor((Date.now()-d)/864e5):null;if(days==null||days>=7)h+=`<div class="note warn"><b>${days==null?'Haz tu primera copia de seguridad':'Hace '+days+' días que no haces copia'}</b>Tus datos viven en este móvil. Guarda una copia en Archivos/iCloud o mándatela por WhatsApp. <button class="link" data-act="bkfile">Hacer copia ahora</button></div>`}
   if(deload)h+=`<div class="note dl"><b>Semana de descarga</b>Mismos ejercicios, menos series (mínimo ${T().dlMin} por ejercicio) y tus mismas reps con menos peso, para quedarte a ${T().dlRir} o más del fallo.</div>`;
-  else if(dlBetween)h+=`<div class="note ok"><b>RIR objetivo: top set ${rw.rir===0?'al fallo':rw.rir}${T().boRir>0?` · back-off ${rw.rir+T().boRir}`:''}</b>Vienes de la descarga del MICRO ${m2(dlBetween)}. Vuelves a tus pesos: la progresión sigue desde tu última semana normal (MICRO ${m2(an4)}). La descarga no cuenta.</div>`;
-  else h+=`<div class="note ${wv&&wv.V==='DESCARGA'?'bad':wv&&wv.V==='VIGILA'?'warn':''}"><b>RIR objetivo: top set ${rw.rir===0?'al fallo':rw.rir}${T().boRir>0?` · back-off ${rw.rir+T().boRir}`:''}</b>${an4?`Informe del MICRO ${m2(an4)}: ${vtxt[wv.V]||'—'}.`:(S.arch.length?`Primer micro de ${esc(S.set.mesoName)}: cada ejercicio parte de sus últimos pesos del ${esc(S.arch[S.arch.length-1].name)}.`:'Sin semanas anteriores.')} ${an4?`Comparando con tu última semana normal (MICRO ${m2(an4)}).`:''}${wv&&wv.V==='DESCARGA'&&isNormal(cur)?` <button class="link" data-act="mkdl" data-m="${cur}">Marcar MICRO ${m2(cur)} como descarga</button>`:''}</div>`;
+  else if(dlBetween)h+=`<div class="note ok"><b>RIR objetivo: básicos ${rw.rir===0?'al fallo':rw.rir} · aislamiento ${isoRir(rw.rir)===0?'al fallo':isoRir(rw.rir)}${T().boRir>0?` · back-off +${T().boRir}`:''}</b>Vienes de la descarga del MICRO ${m2(dlBetween)}. Vuelves a tus pesos: la progresión sigue desde tu última semana normal (MICRO ${m2(an4)}). La descarga no cuenta.</div>`;
+  else h+=`<div class="note ${wv&&wv.V==='DESCARGA'?'bad':wv&&wv.V==='VIGILA'?'warn':''}"><b>RIR objetivo: básicos ${rw.rir===0?'al fallo':rw.rir} · aislamiento ${isoRir(rw.rir)===0?'al fallo':isoRir(rw.rir)}${T().boRir>0?` · back-off +${T().boRir}`:''}</b>${an4?`Informe del MICRO ${m2(an4)}: ${vtxt[wv.V]||'—'}.`:(S.arch.length?`Primer micro de ${esc(S.set.mesoName)}: cada ejercicio parte de sus últimos pesos del ${esc(S.arch[S.arch.length-1].name)}.`:'Sin semanas anteriores.')} ${an4?`Comparando con tu última semana normal (MICRO ${m2(an4)}).`:''}${wv&&wv.V==='DESCARGA'&&isNormal(cur)?` <button class="link" data-act="mkdl" data-m="${cur}">Marcar MICRO ${m2(cur)} como descarga</button>`:''}</div>`;
   let tot=0,dn=0;const cards=[];
   let nn=0;se.ex.forEach((ex,i)=>{if(!ex.name||ex.arch)return;nn++;const P=planEx(ex,cur,k);
     const uni=ex.uni||ex.log.some(m=>m.some(s=>isN(s[1])));
@@ -794,6 +798,9 @@ function vAju(){const st=T();const k=ui.planK,se=S.sessions[k];
    <div class="st"><div><b style="font-size:14px">Modelo de progresión</b><p>Doble progresión: mismo peso sumando reps hasta el tope del rango; entonces sube peso y vuelve al mínimo. RP: si el escalón de peso es pequeño, sube peso aunque no estés en el tope.</p></div><select data-set="prog"><option value="DOBLE" ${st.prog!=='RP'?'selected':''}>Doble progresión</option><option value="RP" ${st.prog==='RP'?'selected':''}>RP</option></select></div>
    <div class="st"><div><b style="font-size:14px">Modo de esfuerzo</b><p>Al fallo = todas las semanas al fallo en el top set. RP = el RIR baja 3→2→1→0 a lo largo del bloque.</p></div><select data-set="mode"><option ${st.mode==='AL FALLO'?'selected':''}>AL FALLO</option><option ${st.mode!=='AL FALLO'?'selected':''}>RP (RIR 3→0)</option></select></div>
    ${num('rirMin','RIR mínimo en semanas normales','Con RP el RIR baja 3→2→2→1→0. Pon 1 para no llegar nunca al fallo (si el fallo te da molestias).')}
+   ${num('isoShift','Aislamiento: RIR menos que los básicos','Los aislamientos cansan poco: van más cerca del fallo. Con 1, si la semana es RIR 3 en básicos, en aislamiento es 2.')}
+   ${num('isoMax','Aislamiento: RIR máximo','Nunca más lejos del fallo que esto en aislamiento (semanas normales).')}
+   ${num('isoMin','Aislamiento: RIR mínimo','0 = la última semana del bloque puedes ir al fallo en aislamiento.')}
    ${num('boRir','RIR extra en back-off','Back-off = RIR del top set + esto. 0 = también al fallo.')}
    ${num('maxJump','Subida máx. de carga/semana (%)','Se sube peso si el siguiente escalón es pequeño; si es grande, se suma 1 rep.',1)}
    ${num('target','Mejora semanal buscada (%)','Rendimiento estimado (Epley con RIR).',1)}
@@ -837,7 +844,7 @@ const GUIDE=[['Antes de entrenar','Abre Hoy y elige la sesión. Para cada serie 
 ['Catálogo de ejercicios','Al escribir un ejercicio en el Plan o al «Cambiar», sale la lista de todos los que has hecho. Si eliges uno conocido, trae su músculo, su salto y sus últimos pesos.'],
 ['Aproximación','Cada ejercicio tiene un desplegable con las series de aproximación. Dependen del ejercicio (una jaca pide más que una polea) y del momento: el primero de la sesión pide más; un músculo que ya viene caliente, poco o nada. No cuentan para la progresión.'],
 ['Intensidad para hipertrofia','El músculo crece parecido en un rango amplio de cargas si llegas cerca del fallo. En la práctica: en básicos, top set 6-8 reps (~76-87 % RM) y back-off 8-12 (~68-76 %); en aislamiento, top set 8-12 (~70-80 %) y back-off 10-15 (~63-73 %), porque unos cruces o unas laterales a 6 reps no tienen sentido. Cada serie te dice a qué % trabajas y avisa si se sale de la zona.'],
-['RIR por semanas','Con el modo RP, en un bloque de 5 semanas el RIR va 3 → 2 → 2 → 1 → 0 y luego descarga. Con «RIR mínimo» en 1 nunca llegas al fallo. Cuando el RIR sube respecto a la semana anterior, el objetivo es mantener tu RM, no mejorarlo: es lo realista.'],
+['RIR por semanas','Con el modo RP, en un bloque de 5 semanas el RIR de los básicos va 3 → 2 → 2 → 1 → 1 y el de los aislamientos un punto menos (2 → 1 → 1 → 0 → 0), porque cansan poco y el RIR se estima peor lejos del fallo. Luego descarga. Con «RIR mínimo» en 1 nunca llegas al fallo. Cuando el RIR sube respecto a la semana anterior, el objetivo es mantener tu RM, no mejorarlo: es lo realista.'],
 ['Doble progresión','Con el mismo peso subes reps semana a semana hasta el tope de tu rango. Al llegar, la app sube el peso (los escalones de tu máquina que hagan falta) y te devuelve al mínimo de reps, sin perder rendimiento. Puedes cambiar a la regla de RP en Ajustes › Cómo progresas.'],
 ['¿Peso o reps?','Objetivo: ~1,5 % más de rendimiento por semana. Si tu escalón de peso es ≤ 5 % de la carga, sube peso; si es mayor (mancuernas, placas grandes), suma reps. Progresar por reps da resultados muy parecidos (Plotkin et al., PeerJ 2022).'],
 ['Techo del rango','Ninguna serie pasa del máximo de su rango. Al llegar: subir peso y volver abajo, o mantener peso con 1 más en recámara.'],
