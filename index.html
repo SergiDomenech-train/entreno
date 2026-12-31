@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v26</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v27</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -356,6 +356,9 @@ function planEx(ex,cur,k){
     const U=has&&N(Nl)>0?Nl*(1+(O+P)/30):null,V=U!=null?U*(1+TG):null;
     const z1=isN(Z1)?Z1:9999;let W;
     if(j===1)W=N(Nl)>0?Nl:null;
+    const fs=M?ex.log[M-1][0]:(bl&&ex.base&&ex.base.sets?ex.base.sets[0]:null),firstL=fs&&N(fs[0])>0?fs[0]:null;
+    const linReal=type==='LINEAL'&&j>1&&!(N(Nl)>0&&firstL!=null&&Math.abs(Nl-firstL)>Math.max(jump,0.5)+0.01);
+    if(type==='LINEAL'&&!linReal)W=N(Nl)>0?Nl:null;
     else if(type==='LINEAL')W=isN(Z1)?Z1:N(Nl)>0?Nl:null;
     else if(type==='BACK-OFF'){if(N(Nl)>0)W=(jump===0||Nl<z1)?Nl:Math.max(jump,Nl-(Math.floor(fx((Nl-z1)/jump))+1)*jump);
       else W=isN(Z1)?(jump>0?Math.max(jump,Z1-Math.max(1,rnd(Z1*st.boDrop/jump))*jump):rnd(Z1*(1-st.boDrop),1)):null}
@@ -370,7 +373,7 @@ function planEx(ex,cur,k){
     if(!keep)Y='QUITAR';
     else if(deload)Y=N(W)>0?'DESCARGA':'SIN';
     else if(!has)Y=N(W)>0?'NUEVA':'SIN';
-    else if(j>1&&type==='LINEAL')Y='RECTA';
+    else if(j>1&&linReal)Y='RECTA';
     else if(X>T_)Y=(jump>0&&AT&&(DP||N(AC)>=S_||Math.max(Q,P)>=3))?'TOPE_SUBE':'TOPE_RIR';
     else if(!DP&&jump>0&&N(AQ)<=st.maxJump&&AT&&N(AC)>=S_&&N(AC)<=T_)Y='SUBE';
     else if(jump>0&&X<(DP?S_:S_-1)&&ADr!=null)Y='BAJA';
@@ -422,8 +425,8 @@ function planEx(ex,cur,k){
     const mx=Math.max(Q,P)+1,alt=has&&TG>0&&Math.max(Q,P)<3,keeps=k=>N(W)>0&&U!=null&&W*(1+(k+mx)/30)>=U*0.995;
     let why='';
     switch(Y){
-      case'TOPE_SUBE':if(dpn){why=(O>T_?`▲ Hiciste ${O} reps, por encima de tu rango (${S_}-${T_})`:`▲ Llegaste a ${O} reps, el tope de tu rango (${S_}-${T_})`)+`: sube a ${f(Z)} kg`+(dpn>1?` (${dpn} escalones de ${f(jump)} kg)`:'')+` y vuelve al mínimo, ${AA} reps. Las próximas semanas sube reps hasta ${T_} y vuelta a empezar.`;break}
-        why=(O>T_?`▲ Hiciste ${O} reps, por encima de tu rango (${S_}-${T_})`:`▲ Llegaste a ${O} reps, el máximo de tu rango (${S_}-${T_})`)+`: sube a ${f(Z)} kg × ${AA}`+(N(Z)-N(W)>jump+0.01?` (${rnd((Z-W)/jump)} escalones de ${f(jump)} kg)`:'')+`: mejora ~${f(rnd((Z*(1+(AA+Q)/30)/U-1)*100,1))}% tu rendimiento sin salirte del rango.`+(alt&&keeps(T_)?` O bien mantén ${f(W)} kg × ${T_} dejando ${mx} en recámara.`:'');break;
+      case'TOPE_SUBE':if(dpn){why=(O>T_?`▲ Hiciste ${O} reps, por encima de tu rango (${S_}-${T_})`:O===T_?`▲ Llegaste a ${O} reps, el tope de tu rango (${S_}-${T_})`:`▲ Con ${f(W)} kg y RIR ${Q} tendrías que hacer ${X} reps para progresar, más que el tope de tu rango (${S_}-${T_})`)+`: sube a ${f(Z)} kg`+(dpn>1?` (${dpn} escalones de ${f(jump)} kg)`:'')+` y vuelve al mínimo, ${AA} reps. Las próximas semanas sube reps hasta ${T_} y vuelta a empezar.`;break}
+        why=(O>T_?`▲ Hiciste ${O} reps, por encima de tu rango (${S_}-${T_})`:O===T_?`▲ Llegaste a ${O} reps, el máximo de tu rango (${S_}-${T_})`:`▲ Con ${f(W)} kg y RIR ${Q} tendrías que hacer ${X} reps para progresar, más que el tope de tu rango (${S_}-${T_})`)+`: sube a ${f(Z)} kg × ${AA}`+(N(Z)-N(W)>jump+0.01?` (${rnd((Z-W)/jump)} escalones de ${f(jump)} kg)`:'')+`: mejora ~${f(rnd((Z*(1+(AA+Q)/30)/U-1)*100,1))}% tu rendimiento sin salirte del rango.`+(alt&&keeps(T_)?` O bien mantén ${f(W)} kg × ${T_} dejando ${mx} en recámara.`:'');break;
       case'TOPE_RIR':why=`◆ Ya estás en el máximo (${T_} reps). Mantén ${f(W)} kg × ${T_} dejando ${AR} en recámara: es progresar sin pasarte del rango. `+(jump===0?'Sin escalón de peso.':!AT?'Es back-off: no puede igualar el peso del top set.':`Con ${f(W+jump)} kg harías ~${AC??''} reps, por debajo de ${S_}: cuando lo saques con ${AR} en recámara, sube.`);break;
       case'SUBE':why=`▲ Salto pequeño (+${f(rnd(AQ*100,1))}%): sube a ${f(Z)} kg × ${AA} (rango ${S_}-${T_}), como hace RP.`;break;
       case'REPS':why=(j>1&&type==='BACK-OFF'&&N(W)!==N(Nl)?`Back-off a ${f(W)} kg (por debajo del top set): ${AA} reps.`:`► Mismo peso, ${AA} reps${AA>O?` (+${AA-O})`:''}, sin pasar de ${T_}.`)+(alt&&keeps(Math.min(O,T_))?` O bien: ${f(W)} kg × ${Math.min(O,T_)} dejando ${mx} en recámara.`:'');break;
