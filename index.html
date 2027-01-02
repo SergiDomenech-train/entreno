@@ -39,7 +39,7 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--acc);background:var(--acc2)}
 </style>
 <div id="app">
-  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v27</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
+  <div class="top"><div class="brand"><img src="logo-192.png" alt="" style="width:30px;height:30px;border-radius:8px">SDDS FIT <span style="font-weight:500;opacity:.6">· v28</span></div><div class="sync" id="sync"><b></b><span>Cargando…</span></div></div>
   <main id="view"><p style="color:var(--mut)">Cargando tu entrenamiento…</p></main>
 </div>
 
@@ -618,8 +618,9 @@ function vHoy(){
    <div class="chips scroll" style="margin-top:10px">${[['','Normal'],['OTRO GIMNASIO','Otro gimnasio'],['NO TOCABA','No tocaba']].map(([v,l])=>`<button class="chip sm" data-act="flag" data-v="${v}" aria-pressed="${(se.meta[cur-1].flag||'')===v}">${l}</button>`).join('')}</div></div>`;
   {const mt=se.meta[cur-1];const hm=t=>{const d=new Date(t);return d.getHours()+':'+m2(d.getMinutes())};
    h+=!mt.start?`<button class="btn w" style="margin:0 0 14px;height:56px;font-size:17px" data-act="sstart">▶ Empezar sesión</button>`:
-     !mt.end?`<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>En curso · <span id="sclock" data-s="${mt.start}">0:00</span></b>Empezaste a las ${hm(mt.start)}</div><button class="btn" data-act="send">■ Terminar</button></div>`:
-     `<div class="note ok"><b>Sesión terminada · ${mt.dur??Math.round((mt.end-mt.start)/60000)} min</b>De ${hm(mt.start)} a ${hm(mt.end)}. <button class="link" data-act="sresume">Reanudar</button></div>`}
+     !mt.end?(Date.now()-mt.start>4*3600e3?`<div class="note warn"><b>¿Se te olvidó terminar?</b>Esta sesión lleva en marcha desde el ${new Date(mt.start).toLocaleDateString('es-ES')} a las ${hm(mt.start)}.<div class="row2" style="margin-top:10px"><button class="btn g" data-act="sreset">Poner a cero</button><button class="btn" data-act="send">Terminar ahora</button></div></div>`:
+     `<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>En curso · <span id="sclock" data-s="${mt.start}">0:00</span></b>Empezaste a las ${hm(mt.start)} · <button class="link" style="padding:4px 0" data-act="sreset">Poner a cero</button></div><button class="btn" data-act="send">■ Terminar</button></div>`):
+     `<div class="note ok"><b>Sesión terminada · ${mt.dur??Math.round((mt.end-mt.start)/60000)} min</b>De ${hm(mt.start)} a ${hm(mt.end)}. <button class="link" data-act="sresume">Reanudar</button> · <button class="link" data-act="sreset">Borrar tiempo</button></div>`}
   {let ld=0;for(let m=1;m<cur;m++)if(sessCount(k,m)>0)ld=m;let gap=false;for(let m=ld+1;m<cur;m++)if(isNormal(m)&&flagOf(k,m)!=='NO TOCABA')gap=true;
    if(ld&&gap)h+=`<div class="note warn"><b>Estás mirando un micro adelantado</b>Estas propuestas salen de tu última sesión apuntada (MICRO ${m2(ld)}) con el RIR de esta semana. Cuando apuntes los micros de en medio, se recalculan.</div>`}
   const fl=se.meta[cur-1].flag;
@@ -922,6 +923,7 @@ document.addEventListener('click',e=>{
     case'tech':{const k=ui.k,cur=curFor(k),ex=S.sessions[k].ex[+d.i];ex.tech[cur-1]=!ex.tech[cur-1];touch('s'+k);render();break}
     case'sstart':{const mt=S.sessions[ui.k].meta[curFor(ui.k)-1];mt.start=Date.now();mt.end=null;touch('s'+ui.k);render();break}
     case'send':{const mt=S.sessions[ui.k].meta[curFor(ui.k)-1];stopRest();mt.end=Date.now();mt.dur=Math.max(1,Math.round((mt.end-mt.start)/60000));touch('s'+ui.k);render();break}
+    case'sreset':{const mt=S.sessions[ui.k].meta[curFor(ui.k)-1];mt.start=null;mt.end=null;mt.dur=null;touch('s'+ui.k);render();break}
     case'sresume':{const mt=S.sessions[ui.k].meta[curFor(ui.k)-1];mt.end=null;touch('s'+ui.k);render();break}
     case'dlp':{const ex=S.sessions[ui.k].ex[+d.i];ex.dlp[curFor(ui.k)-1][+d.j-1]=d.v===''?null:+d.v;touch('s'+ui.k);render();break}
     case'sp':{const ex=S.sessions[ui.k].ex[+d.i],a=ex.spain[curFor(ui.k)-1];a[+d.j-1]=a[+d.j-1]===+d.v?null:+d.v;touch('s'+ui.k);render();break}
